@@ -126,6 +126,7 @@ data class XposedModuleUiModel(
     val apkPath: String,
     val versionName: String,
     val minApi: Int,
+    val staticScope: Boolean,
     val scopes: Set<String>,
     val isLegacy: Boolean,
     val enabled: Boolean,
@@ -181,6 +182,7 @@ internal fun scanInstalledModules(context: Context): List<XposedModuleUiModel> {
         } catch (_: Throwable) { false }
         var modern = false
         var minApi = 0
+        var staticScope = false
         val scopes = HashSet<String>()
         var entryCount = 0
         var legacyZipMarker = false
@@ -194,6 +196,9 @@ internal fun scanInstalledModules(context: Context): List<XposedModuleUiModel> {
                                 val t = l.trim()
                                 if (t.startsWith("minApiVersion=")) {
                                     minApi = t.substringAfter("=").toIntOrNull() ?: 0
+                                } else if (t.startsWith("staticScope=")) {
+                                    staticScope = t.substringAfter("=").trim()
+                                        .equals("true", ignoreCase = true)
                                 }
                             }
                         }
@@ -263,7 +268,7 @@ internal fun scanInstalledModules(context: Context): List<XposedModuleUiModel> {
         out.add(XposedModuleUiModel(
             keyId = keyId, id = pkg, packageName = pkg, label = label,
             apkPath = info.sourceDir, versionName = version, minApi = minApi,
-            scopes = scopes, isLegacy = isLegacy,
+            staticScope = staticScope, scopes = scopes, isLegacy = isLegacy,
             enabled = enabled, scopeMode = scopeMode, customTargets = customTargets
         ))
     }
@@ -293,6 +298,74 @@ internal fun XposedModulesSection(
     }
 
     SectionHeader(stringResource(R.string.addon_tab_modules))
+
+    // PR1: Vector/LSPosed handoff — the built-in APK host is disabled, APK
+    // dispatch belongs to the foreign framework. Block toggles to avoid
+    // writing whitelist keys that the handoff would delete anyway.
+    val externalActive = remember {
+        try {
+            org.pixel.customparts.core.ApkModulesGate.isExternalXposedActive(context)
+        } catch (_: Throwable) { false }
+    }
+    // PR2b Step 6: manual parasitic-Vector override (no manager APK).
+    // Toggling resyncs the APK whitelist immediately (cleans keys on
+    // enable, restores on disable).
+    var manualExternal by remember {
+        mutableStateOf(try {
+            Settings.Global.getInt(context.contentResolver,
+                "pixel_addon_external_xposed_manual", 0) == 1
+        } catch (_: Throwable) { false })
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.addon_external_manual_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.addon_external_manual_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = manualExternal,
+                onCheckedChange = { v ->
+                    try {
+                        Settings.Global.putInt(context.contentResolver,
+                            "pixel_addon_external_xposed_manual", if (v) 1 else 0)
+                    } catch (_: Throwable) {}
+                    manualExternal = v
+                    try {
+                        publishModuleRegistry(context)
+                        syncApkWhitelistExact(context)
+                    } catch (_: Throwable) {}
+                },
+                modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+
+    if (externalActive || manualExternal) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.addon_external_xposed_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.addon_external_xposed_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        return
+    }
 
     if (modules.isEmpty()) {
         EmptySectionCard(
@@ -338,12 +411,16 @@ internal fun XposedModulesSection(
                     Text(targetsLabel, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f))
+                    // Manifest staticScope=true: the module forbids scope
+                    // overrides; the picker stays closed for it.
+                    if (!mod.staticScope) {
                     TextButton(onClick = {
                         scopeModule = mod
                         pickerSelection = mod.customTargets
                         pickerMode = mod.scopeMode
                     }) {
                         Text(stringResource(R.string.addon_select_apps))
+                    }
                     }
                 }
             }

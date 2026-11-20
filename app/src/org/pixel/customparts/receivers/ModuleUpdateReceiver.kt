@@ -20,10 +20,54 @@ class ModuleUpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         if (action != Intent.ACTION_PACKAGE_ADDED &&
-            action != Intent.ACTION_PACKAGE_REPLACED) return
+            action != Intent.ACTION_PACKAGE_REPLACED &&
+            action != Intent.ACTION_PACKAGE_REMOVED &&
+            action != "android.intent.action.PACKAGE_FULLY_REMOVED") return
         if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false) &&
             action == Intent.ACTION_PACKAGE_ADDED) return
         val pkg = intent.data?.schemeSpecificPart ?: return
+        // F6: an LSPosed/Vector manager removed → drop the system-wide
+        // handoff flag (unless still present, e.g. parasitic setups keep
+        // the manual override — PR2b UI toggle writes the flag directly).
+        if (action == Intent.ACTION_PACKAGE_REMOVED ||
+            action == "android.intent.action.PACKAGE_FULLY_REMOVED") {
+            try {
+                if (pkg == "org.lsposed.manager" || pkg == "org.lspd.manager" ||
+                    pkg == "com.android.lsposed.manager" ||
+                    pkg == "io.github.lsposed.manager") {
+                    if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
+                        try {
+                            Settings.Global.putInt(
+                                context.contentResolver,
+                                "pixel_addon_external_xposed_active", 0)
+                            Log.d("PixelParts", "External Xposed manager removed: $pkg")
+                        } catch (_: Throwable) {}
+                    }
+                    return
+                }
+            } catch (_: Throwable) {}
+        }
+        // PR1: a Vector/LSPosed manager installed later must flip the
+        // system-wide handoff flag without waiting for reboot.
+        try {
+            if (pkg == "org.lsposed.manager" || pkg == "org.lspd.manager" ||
+                pkg == "com.android.lsposed.manager" ||
+                pkg == "io.github.lsposed.manager") {
+                try {
+                    Settings.Global.putInt(
+                        context.contentResolver,
+                        "pixel_addon_external_xposed_active", 1)
+                    Log.d("PixelParts", "External Xposed manager installed: $pkg")
+                } catch (_: Throwable) {}
+                return
+            }
+        } catch (_: Throwable) {}
+        // PR2b (H9): any install/update/removal reshapes the snapshot and
+        // the exact APK-target set (sourceDir changes, scope edits).
+        try {
+            org.pixel.customparts.ui.addons.publishModuleRegistry(context)
+            org.pixel.customparts.ui.addons.syncApkWhitelistExact(context)
+        } catch (_: Throwable) {}
         try {
             val pm = context.packageManager
             val newSource: String

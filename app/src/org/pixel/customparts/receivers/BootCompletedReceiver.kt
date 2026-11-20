@@ -39,6 +39,38 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 Log.e("PixelParts", "Failed to publish experimental flags", e)
             }
             try {
+                // PR1: system-wide Vector/LSPosed handoff flag. The manager
+                // (system_app, QUERY_ALL_PACKAGES) scans for known
+                // LSPosed-family manager packages — /data/adb is unreadable
+                // outside adbd (SELinux), so no file-based probe here.
+                // Engine + framework read this mirror (ApkModulesGate).
+                // Exact Vector manager id TBD on Pixel 8 — list is additive.
+                val externalPkgs = arrayOf(
+                    "org.lsposed.manager",
+                    "org.lspd.manager",
+                    "com.android.lsposed.manager",
+                    "io.github.lsposed.manager"
+                )
+                var external = 0
+                try {
+                    val pm = context.packageManager
+                    for (pkg in externalPkgs) {
+                        try {
+                            pm.getApplicationInfo(pkg, 0)
+                            external = 1
+                            break
+                        } catch (_: Throwable) {}
+                    }
+                } catch (_: Throwable) {}
+                Settings.Global.putInt(
+                    context.contentResolver,
+                    "pixel_addon_external_xposed_active",
+                    external
+                )
+            } catch (e: Exception) {
+                Log.e("PixelParts", "Failed to publish external-xposed flag", e)
+            }
+            try {
                 // RemotePrefs root for Xposed module shared preferences
                 // (cross-process; see RemotePrefs). system_app can create it;
                 // the rprefs type transition + appdomain rules cover the rest.
@@ -60,6 +92,15 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 }
             } catch (e: Exception) {
                 Log.w("PixelParts", "Failed to ensure module prefs files", e)
+            }
+            try {
+                // PR2b (H9): publish the manager-resolved module snapshot
+                // for untrusted targets + exact APK-target sync. Re-runs on
+                // every boot so reinstalls (changed sourceDir) converge.
+                org.pixel.customparts.ui.addons.publishModuleRegistry(context)
+                org.pixel.customparts.ui.addons.syncApkWhitelistExact(context)
+            } catch (e: Exception) {
+                Log.w("PixelParts", "Failed to publish module registry", e)
             }
         }
     }

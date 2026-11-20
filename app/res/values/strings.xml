@@ -1256,6 +1256,10 @@
     <string name="addon_safe_mode_exit">Exit Safe Mode</string>
     <string name="addon_tab_jars">JAR</string>
     <string name="addon_tab_modules">APK modules</string>
+    <string name="addon_external_xposed_title">Managed by Vector</string>
+    <string name="addon_external_xposed_desc">A Vector/LSPosed framework is active — APK modules are loaded by it. The built-in APK host is disabled to avoid double dispatch.</string>
+    <string name="addon_external_manual_title">External Xposed / Vector (manual)</string>
+    <string name="addon_external_manual_desc">Force handoff of APK modules to an external framework (parasitic Vector without a manager app). Cleans the built-in APK whitelist while on.</string>
     <string name="addon_modules_empty_title">No Xposed modules found</string>
     <string name="addon_modules_empty_desc">Installed apps with LSPosed/Vector modules appear here</string>
     <string name="addon_section_system">System modules</string>

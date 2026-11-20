@@ -169,6 +169,44 @@ internal fun removeFromWhitelist(context: Context, pkg: String) {
     Settings.Global.putInt(context.contentResolver, "${INJECT_PREFIX}${pkg}", 0)
 }
 
+/** PR1: APK-track whitelist (separate namespace; dropped on Vector handoff). */
+internal const val INJECT_APK_PREFIX = "pixel_extra_parts_inject_apk_"
+
+/**
+ * PR2b (H9): manager snapshot + synced-set keys. Values MUST match
+ * XposedModuleHost.REGISTRY_KEY / SYNCED_APK_TARGETS_KEY (engine reads
+ * them); duplicated here because the app module compiles only
+ * ApkModulesGate/RemotePrefs from lsplant_engine, not the hosts.
+ */
+internal const val MODULE_REGISTRY_KEY = "pixelparts_xposed_registry"
+internal const val SYNCED_APK_TARGETS_KEY = "pixelparts_xposed_synced_apk_targets"
+
+/** PR2b-fixup: last exact-synced JAR-target set (CSV) for diff cleanup. */
+internal const val SYNCED_JAR_TARGETS_KEY = "pixelparts_xposed_synced_jar_targets"
+
+internal fun readSyncedJarTargets(context: Context): Set<String> {
+    return try {
+        Settings.Global.getString(context.contentResolver, SYNCED_JAR_TARGETS_KEY)
+            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+            ?: emptySet()
+    } catch (_: Throwable) { emptySet() }
+}
+
+internal fun writeSyncedJarTargets(context: Context, targets: Set<String>) {
+    try {
+        Settings.Global.putString(context.contentResolver, SYNCED_JAR_TARGETS_KEY,
+            targets.sorted().joinToString(","))
+    } catch (_: Throwable) {}
+}
+
+internal fun addToApkWhitelist(context: Context, pkg: String) {
+    Settings.Global.putInt(context.contentResolver, "${INJECT_APK_PREFIX}${pkg}", 1)
+}
+
+internal fun removeFromApkWhitelist(context: Context, pkg: String) {
+    Settings.Global.putInt(context.contentResolver, "${INJECT_APK_PREFIX}${pkg}", 0)
+}
+
 internal val BUILTIN_WHITELIST = setOf(
     "com.google.android.apps.nexuslauncher",
     "com.google.android.apps.pixel.launcher",

@@ -10,9 +10,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <signal.h>
 #include <time.h>
-#include <setjmp.h>
 
 #include <string>
 
@@ -74,12 +72,11 @@ struct DynSym {
 
 // Relocate a DT_* address tag to a runtime address.
 //
-// Empirically linkers disagree here: glibc presents DT_SYMTAB/DT_STRTAB/
-// DT_HASH/DT_GNU_HASH already bias-inclusive in memory, while Bionic keeps
-// the raw link-time values. Disambiguate by shape: real RVAs are tiny,
-// relocated addresses are not.
+// PR1: compare against the load bias instead of the old 0x100000 magic
+// threshold, which broke on large .so files (libart.so > 1MB) whose
+// legitimate link-time RVAs exceed it.
 static uintptr_t RelocateAddr(uintptr_t v, uintptr_t bias) {
-    if (v != 0 && v < 0x100000) {
+    if (v != 0 && v < bias) {
         v += bias;
     }
     return v;
@@ -399,56 +396,14 @@ bool ScanFileDynsym(const char* path, std::string_view prefix, bool exact,
 
 namespace {
 
-// ---- Fault-guarded memory walk -------------------------------------
-// The in-memory table walk is a last resort: table layouts differ across
-// libc/libart builds, and a misparse must degrade to "not found", never
-// to a dead process (boot-time crash loops otherwise).
-thread_local sigjmp_buf g_walk_jmp;
-thread_local volatile bool g_walk_armed = false;
-
-void WalkSegvHandler(int) {
-    if (g_walk_armed) {
-        siglongjmp(g_walk_jmp, 1);
-    }
-}
-
-struct WalkGuard {
-    struct sigaction old_segv;
-    struct sigaction old_bus;
-    bool installed = false;
-
-    WalkGuard() {
-        struct sigaction sa;
-        memset(&sa, 0, sizeof(sa));
-        sa.sa_handler = WalkSegvHandler;
-        sigemptyset(&sa.sa_mask);
-        sa.sa_flags = 0;
-        if (sigaction(SIGSEGV, &sa, &old_segv) == 0 &&
-            sigaction(SIGBUS, &sa, &old_bus) == 0) {
-            installed = true;
-        }
-    }
-    ~WalkGuard() {
-        if (installed) {
-            sigaction(SIGSEGV, &old_segv, nullptr);
-            sigaction(SIGBUS, &old_bus, nullptr);
-        }
-        g_walk_armed = false;
-    }
-};
-
+// ---- Direct table walk (no fault guards) -------------------------------
+// PR1: the SIGSEGV/SIGBUS WalkGuard is gone. These walks only touch libart
+// mappings published by the dynamic loader (dl_iterate_phdr) plus our own
+// file index — never foreign zygisk mappings ( those go through bridge.cpp's
+// signal-free PipeSafeReader). A corrupt table degrades to "not found" via
+// the bounded guards below, never to a dead process.
 void* GuardedSearchLoaded(const char* lib_name, std::string_view prefix, bool exact) {
-    WalkGuard guard;
-    if (!guard.installed) {
-        return nullptr;
-    }
-    g_walk_armed = true;
-    void* hit = nullptr;
-    if (sigsetjmp(g_walk_jmp, 1) == 0) {
-        hit = SearchLoaded(lib_name, prefix, exact);
-    }
-    g_walk_armed = false;
-    return hit;
+    return SearchLoaded(lib_name, prefix, exact);
 }
 
 // ---- Single file index ----------------------------------------------
@@ -586,23 +541,17 @@ uint32_t GnuHashStr(const char* name) {
 bool EnsureCached(const char* lib_name) {
     CachedLib& c = LibCache();
     if (c.ready) return true;
-    WalkGuard guard;
-    if (!guard.installed) return false;
     bool ok = false;
-    g_walk_armed = true;
-    if (sigsetjmp(g_walk_jmp, 1) == 0) {
-        LibAddrs lib;
-        if (FindLib(lib_name, &lib) && lib.dynamic && ParseDynamic(lib.dynamic,
-                                                                   lib.bias,
-                                                                   &c.ds)) {
-            c.bias = lib.bias;
-            c.symcount = c.ds.nbucket != 0 ? SysvSymCount(c.ds)
-                                           : GnuSymCount(c.ds);
-            c.ready = c.symcount > 0;
-            ok = c.ready;
-        }
+    LibAddrs lib;
+    if (FindLib(lib_name, &lib) && lib.dynamic && ParseDynamic(lib.dynamic,
+                                                               lib.bias,
+                                                               &c.ds)) {
+        c.bias = lib.bias;
+        c.symcount = c.ds.nbucket != 0 ? SysvSymCount(c.ds)
+                                       : GnuSymCount(c.ds);
+        c.ready = c.symcount > 0;
+        ok = c.ready;
     }
-    g_walk_armed = false;
     __android_log_print(ANDROID_LOG_INFO, "LsplantBridge",
                         "art cache: ready=%d symcount=%zu hits=%d miss=%d",
                         c.ready, c.symcount, g_cacheHits, g_cacheMiss);
@@ -663,16 +612,8 @@ void* CachedScan(const CachedLib& c, std::string_view prefix, bool exact) {
 void* CachedLookup(const char* lib_name, std::string_view key, bool exact) {
     if (!EnsureCached(lib_name)) return nullptr;
     CachedLib& c = LibCache();
-    WalkGuard guard;
-    if (!guard.installed) return nullptr;
-    void* hit = nullptr;
-    g_walk_armed = true;
-    if (sigsetjmp(g_walk_jmp, 1) == 0) {
-        hit = exact ? CachedExact(c, std::string(key).c_str())
-                    : CachedScan(c, key, false);
-    }
-    g_walk_armed = false;
-    return hit;
+    return exact ? CachedExact(c, std::string(key).c_str())
+                 : CachedScan(c, key, false);
 }
 
 }  // namespace

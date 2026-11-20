@@ -65,6 +65,13 @@ public class HookEntry {
         if (!earlyPackages.add(packageName)) {
             return;
         }
+        // H7: boot guard covers phase 1 too — an APK module crashing
+        // com.android.systemui pre-Application must trip Safe Mode.
+        // Idempotent per process (shared with phase-2 JAR path).
+        if (AddonLoader.checkBootGuardForProcess(context, packageName)) {
+            Log.w(TAG, "Boot guard blocked phase-1 dispatch for " + packageName);
+            return;
+        }
         // A foreign engine (Vector/LSPosed) routes APK modules itself —
         // running our APK hosts on top would double-dispatch every module.
         // JAR addons (phase 2) keep working through the shared bridge.
@@ -94,6 +101,9 @@ public class HookEntry {
         } catch (Throwable t) {
             environment.logError(TAG, "Legacy dispatch failed for " + packageName, t);
         }
+        // Phase-1 dispatch attempted: arm the delayed guard clear so a
+        // surviving process resets the crash counter (see AddonLoader).
+        AddonLoader.scheduleBootGuardClearIfNeeded(context, packageName);
     }
 
     /**

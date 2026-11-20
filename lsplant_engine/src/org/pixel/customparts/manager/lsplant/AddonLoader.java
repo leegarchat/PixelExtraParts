@@ -43,11 +43,57 @@ public class AddonLoader {
 
     private static final String ADDON_PREFIX = "pixel_addon_";
     private static final String INJECT_PREFIX = "pixel_extra_parts_inject_package_";
+    /**
+     * PR1: APK-module targets live under a separate key namespace
+     * ({@code pixel_extra_parts_inject_apk_<pkg>}) so the Vector handoff
+     * can drop APK dispatch without touching JAR targets.
+     */
+    public static final String INJECT_APK_PREFIX = "pixel_extra_parts_inject_apk_";
 
     private static final Map<String, AddonInfo> loadedAddons = new HashMap<>();
     private static boolean scanned = false;
     private static boolean safeMode = false;
     private static boolean bootGuardClearScheduled = false;
+
+    /**
+     * PR2b/H7: idempotent per-process boot-guard gate. Phase 1
+     * (APK dispatch) and phase 2 (JAR addons) share one evaluation per
+     * process start, so a guarded {@code com.android.systemui} never
+     * increments the crash counter twice. Returns true when Safe Mode
+     * blocks this process (caller must skip its dispatch).
+     */
+    static boolean checkBootGuardForProcess(Context context, String packageName) {
+        if (bootGuardEvaluated) return bootGuardBlocked;
+        bootGuardEvaluated = true;
+        bootGuardBlocked = false;
+        if (!isGuardedPackage(packageName)) return false;
+        if (isGlobalSafeMode(context)) {
+            bootGuardBlocked = true;
+            return true;
+        }
+        if (consumeManualRestartFlag(context)) {
+            Log.d(TAG, "Manual restart detected — clearing boot guard for " + packageName);
+            clearBootGuard(context);
+            return false;
+        }
+        if (checkAndUpdateBootGuard(context)) {
+            bootGuardBlocked = true;
+            return true;
+        }
+        return false;
+    }
+
+    /** Schedules the delayed guard clear (once per process) for guarded packages. */
+    static void scheduleBootGuardClearIfNeeded(Context context, String packageName) {
+        if (!isGuardedPackage(packageName)) return;
+        if (!bootGuardClearScheduled) {
+            bootGuardClearScheduled = true;
+            scheduleBootGuardClear(context);
+        }
+    }
+
+    private static boolean bootGuardEvaluated = false;
+    private static boolean bootGuardBlocked = false;
 
     // Key for manual restart flag — set by SystemUIRestartUtils before user-initiated restart
     private static final String MANUAL_RESTART_FLAG = "pixel_addon_manual_restart";
@@ -100,15 +146,11 @@ public class AddonLoader {
             return;
         }
 
-        // Manual restart flag: skip boot guard for user-initiated restarts
-        boolean guarded = isGuardedPackage(packageName);
-        if (guarded && consumeManualRestartFlag(context)) {
-            Log.d(TAG, "Manual restart detected — clearing boot guard for " + packageName);
-            clearBootGuard(context);
-            // Don't increment counter, proceed with addons
-        } else if (guarded && checkAndUpdateBootGuard(context)) {
+        // Idempotent per-process gate (shared with phase-1 APK dispatch).
+        if (checkBootGuardForProcess(context, packageName)) {
             return; // safe mode activated — skip addons
         }
+        boolean guarded = isGuardedPackage(packageName);
 
         ensureAddonsLoaded(context);
 
@@ -151,10 +193,7 @@ public class AddonLoader {
         }
 
         // Schedule boot guard clear — process survived addon loading
-        if (guarded && !bootGuardClearScheduled) {
-            bootGuardClearScheduled = true;
-            scheduleBootGuardClear(context);
-        }
+        scheduleBootGuardClearIfNeeded(context, packageName);
     }
 
     public static boolean hasAddonsForPackage(Context context, String packageName) {
@@ -354,17 +393,44 @@ public class AddonLoader {
         }
     }
 
+    /** PR1: APK-track whitelist write (separate namespace from JAR targets). */
+    public static void addToApkWhitelist(Context context, String packageName) {
+        try {
+            Settings.Global.putInt(
+                context.getContentResolver(),
+                INJECT_APK_PREFIX + packageName,
+                1
+            );
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to add to APK whitelist: " + packageName, t);
+        }
+    }
+
+    /** PR1: APK-track whitelist removal. */
+    public static void removeFromApkWhitelist(Context context, String packageName) {
+        try {
+            Settings.Global.putInt(
+                context.getContentResolver(),
+                INJECT_APK_PREFIX + packageName,
+                0
+            );
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to remove from APK whitelist: " + packageName, t);
+        }
+    }
+
     public static void syncWhitelist(Context context) {
-        Set<String> allTargets = getAllAddonTargetPackages(context);
+        // PR1: JAR targets and APK targets are synced into separate key
+        // namespaces. When a foreign framework owns APK dispatch, APK keys
+        // are cleaned instead of written (handoff, no double-dispatch).
+        boolean external = false;
         try {
-            allTargets.addAll(XposedModuleHost.getAllModuleTargets(context));
+            external = org.pixel.customparts.core.ApkModulesGate
+                    .isExternalXposedActive(context);
         } catch (Throwable ignored) {
         }
-        try {
-            allTargets.addAll(LegacyModuleHost.getAllModuleTargets(context));
-        } catch (Throwable ignored) {
-        }
-        for (String pkg : allTargets) {
+        Set<String> jarTargets = getAllAddonTargetPackages(context);
+        for (String pkg : jarTargets) {
             // Respect explicit per-app blocks (stored 0): boot/app sync must
             // never re-enable a package the user excluded. ActivityThread
             // treats 0 as "do not inject at all".
@@ -377,7 +443,32 @@ public class AddonLoader {
                 addToInjectionWhitelist(context, pkg);
             }
         }
-        Log.d(TAG, "Whitelist synced: " + allTargets.size() + " packages");
+        Set<String> apkTargets = new java.util.HashSet<>();
+        try {
+            apkTargets.addAll(XposedModuleHost.getAllModuleTargets(context));
+        } catch (Throwable ignored) {
+        }
+        try {
+            apkTargets.addAll(LegacyModuleHost.getAllModuleTargets(context));
+        } catch (Throwable ignored) {
+        }
+        for (String pkg : apkTargets) {
+            if (external) {
+                // Handoff: drop previously written APK keys, keep JAR keys.
+                removeFromApkWhitelist(context, pkg);
+                continue;
+            }
+            boolean blocked = false;
+            try {
+                blocked = Settings.Global.getInt(
+                    context.getContentResolver(), INJECT_APK_PREFIX + pkg, -1) == 0;
+            } catch (Throwable ignored) {}
+            if (!blocked) {
+                addToApkWhitelist(context, pkg);
+            }
+        }
+        Log.d(TAG, "Whitelist synced: jar=" + jarTargets.size()
+                + " apk=" + apkTargets.size() + " external=" + external);
     }
 
     public static boolean deleteAddon(Context context, String addonId) {
@@ -864,12 +955,31 @@ public class AddonLoader {
     // =====================================================================
 
     private static String getOptimizedDir(Context context) {
+        // App-private first: /data/pixelparts/addons-dex is DAC-open but
+        // MAC-closed for non-system_app (priv_app/untrusted get avc denials
+        // on oat write, breaking JAR addons in e.g. the launcher). The
+        // app's own code_cache is always writable+executable for its UID.
+        if (context != null) {
+            try {
+                File codeCache = context.getCodeCacheDir();
+                if (codeCache != null) {
+                    File dir = new File(codeCache, "pep_dex");
+                    if ((!dir.exists() && dir.mkdirs()) || dir.isDirectory()) {
+                        return dir.getAbsolutePath();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (context.getCacheDir() != null) {
+                    return context.getCacheDir().getAbsolutePath();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         File dir = new File("/data/pixelparts/addons-dex");
         if (!dir.exists()) dir.mkdirs();
         if (dir.exists() && dir.canWrite()) return dir.getAbsolutePath();
-        if (context != null && context.getCacheDir() != null) {
-            return context.getCacheDir().getAbsolutePath();
-        }
         return "/data/local/tmp";
     }
 }

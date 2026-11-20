@@ -542,9 +542,10 @@ fun AddonManagerSection(modifier: Modifier = Modifier) {
                 writeAddonEnabled(context, mod.keyId, enabled)
                 scope.launch(Dispatchers.IO) {
                     if (enabled) {
-                        // Self-injection: module process must be injected
-                        // for the module to see itself as active.
-                        addToWhitelist(context, mod.packageName)
+                        // Self-injection is served by the APK track
+                        // (syncApkWhitelistExact always includes the module's
+                        // own package); no JAR-track key needed here, otherwise
+                        // the two namespaces leak into each other.
                         addModuleToRegistry(context, mod.apkPath)
                         // RemotePrefs file must pre-exist (untrusted processes
                         // may not create files outside their sandbox).
@@ -553,9 +554,9 @@ fun AddonManagerSection(modifier: Modifier = Modifier) {
                         } catch (_: Throwable) {}
                     } else {
                         removeModuleFromRegistry(context, mod.apkPath)
-                        if (mod.packageName !in BUILTIN_WHITELIST) {
-                            removeFromWhitelist(context, mod.packageName)
-                        }
+                        // No JAR-whitelist touch here: the APK exact sync
+                        // removes the module's APK keys (incl. self-targeting)
+                        // via the desired-set diff.
                     }
                 }
                 xposedModules = xposedModules.map {
@@ -572,6 +573,12 @@ fun AddonManagerSection(modifier: Modifier = Modifier) {
             onScopeSaved = {
                 scope.launch(Dispatchers.IO) {
                     xposedModules = scanInstalledModules(context)
+                    // Scope/mode edits reshape the APK target set — resync
+                    // whitelist + registry, otherwise keys go stale (B2-side:
+                    // launcher targets never get their inject_apk_* key).
+                    try {
+                        syncWhitelist(context, emptyList())
+                    } catch (_: Throwable) {}
                 }
             }
         )

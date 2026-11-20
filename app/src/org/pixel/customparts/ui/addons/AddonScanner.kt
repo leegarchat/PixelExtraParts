@@ -516,29 +516,151 @@ private fun hasBitmapFileExtension(value: String): Boolean {
 // =====================================================================
 
 internal fun syncWhitelist(context: Context, addons: List<AddonUiModel>) {
-    for (addon in addons) {
-        if (!addon.enabled) continue
-        for (pkg in getEffectiveTargets(addon)) {
-            if (pkg !in BUILTIN_WHITELIST) addToWhitelist(context, pkg)
-        }
+    // PR1: JAR targets and APK targets go to separate key namespaces.
+    // When a foreign framework owns APK dispatch, APK keys are cleaned
+    // instead of written (handoff, no double-dispatch).
+    // PR2b-fixup: JAR track is exact-synced too (diff against the last
+    // synced set): a disabled/removed addon must leave zero inject keys
+    // behind, otherwise its target keeps loading our engine. Callers may
+    // pass an empty list (toggle/scope paths) — then rescan locally.
+    // (The `external` handoff below only gates the APK track; JAR addons
+    // keep flowing through the shared bridge by design.)
+    val jarList = if (addons.isNotEmpty()) addons else scanAddons(context)
+    val jarDesired = jarList.filter { it.enabled }
+        .flatMap { getEffectiveTargets(it) }
+        .filter { it !in BUILTIN_WHITELIST }.toSet()
+    val jarOld = readSyncedJarTargets(context)
+    for (pkg in jarOld - jarDesired) {
+        if (pkg !in BUILTIN_WHITELIST) removeFromWhitelist(context, pkg)
     }
-    // Modern Xposed modules: their scopes must be injected too, otherwise
-    // targets never load the module (module shows "disabled").
+    for (pkg in jarDesired - jarOld) {
+        addToWhitelist(context, pkg)
+    }
+    writeSyncedJarTargets(context, jarDesired)
+    // PR2b: exact APK-target sync (diff against the last synced set) +
+    // manager registry publish (engine snapshot, H9).
+    publishModuleRegistry(context)
+    val apkDesired = syncApkWhitelistExact(context)
+    // Cross-namespace hygiene: APK targets must never carry JAR-track keys
+    // (leftovers from pre-split syncs and the old toggle path). Remove them
+    // unless the package is also a genuine JAR target.
     try {
-        for (mod in scanInstalledModules(context)) {
-            if (!readAddonEnabled(context, mod.keyId, false)) continue
-            val mode = readScopeMode(context, mod.keyId)
-            val targets = when (mode) {
-                1 -> readCustomTargets(context, mod.keyId)
-                2 -> mod.scopes + readCustomTargets(context, mod.keyId)
-                else -> mod.scopes
-            }
-            for (pkg in targets) {
-                if (pkg == "android" || pkg == "*" || pkg.isBlank()) continue
-                if (pkg !in BUILTIN_WHITELIST) addToWhitelist(context, pkg)
+        for (pkg in apkDesired) {
+            if (pkg !in jarDesired) {
+                removeFromWhitelist(context, pkg)
             }
         }
     } catch (_: Throwable) {}
+}
+
+/**
+ * PR2b (H9): publishes the manager-resolved module snapshot for the
+ * engine (`pixelparts_xposed_registry` JSON). The manager has
+ * QUERY_ALL_PACKAGES — untrusted targets must never PackageManager-scan.
+ * Entries carry precomputed default scopes; per-user scope_mode/custom
+ * overrides still layer on top in the engine.
+ */
+internal fun publishModuleRegistry(context: Context) {
+    try {
+        val arr = org.json.JSONArray()
+        for (mod in scanInstalledModules(context)) {
+            val o = org.json.JSONObject()
+            o.put("pkg", mod.packageName)
+            o.put("apk", mod.apkPath)
+            o.put("type", if (mod.isLegacy) "legacy" else "modern")
+            val scopes = org.json.JSONArray()
+            for (s in mod.scopes) scopes.put(s)
+            o.put("scopes", scopes)
+            arr.put(o)
+        }
+        Settings.Global.putString(
+            context.contentResolver,
+            MODULE_REGISTRY_KEY,
+            arr.toString())
+    } catch (t: Throwable) {
+        Log.e(TAG, "Failed to publish module registry", t)
+    }
+}
+
+internal fun readSyncedApkTargets(context: Context): Set<String> {
+    return try {
+        Settings.Global.getString(
+            context.contentResolver,
+            SYNCED_APK_TARGETS_KEY)
+            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+            ?: emptySet()
+    } catch (_: Throwable) { emptySet() }
+}
+
+internal fun writeSyncedApkTargets(context: Context, targets: Set<String>) {
+    try {
+        Settings.Global.putString(
+            context.contentResolver,
+            SYNCED_APK_TARGETS_KEY,
+            targets.sorted().joinToString(","))
+    } catch (_: Throwable) {}
+}
+
+/**
+ * PR2b (H9): exact APK-track sync. Computes the desired set (enabled
+ * modules' scopes + own package each for self-targeting; empty when the
+ * Vector handoff — auto or manual — is active), removes stale
+ * `pixel_extra_parts_inject_apk_*` keys (`old − new`), adds missing ones
+ * (honoring explicit user blocks stored as `0`), and persists the set.
+ */
+internal fun syncApkWhitelistExact(context: Context): Set<String> {
+    try {
+        val handoff = try {
+            org.pixel.customparts.core.ApkModulesGate.isExternalXposedActive(context)
+        } catch (_: Throwable) { false }
+        val desired: Set<String> = if (handoff) {
+            emptySet()
+        } else {
+            val out = HashSet<String>()
+            for (mod in scanInstalledModules(context)) {
+                if (!readAddonEnabled(context, mod.keyId, false)) continue
+                out.add(mod.packageName) // self-targeting
+                // staticScope modules forbid overrides: manifest scopes only.
+                val mode = if (mod.staticScope) 0 else readScopeMode(context, mod.keyId)
+                val targets = when (mode) {
+                    1 -> readCustomTargets(context, mod.keyId)
+                    2 -> mod.scopes + readCustomTargets(context, mod.keyId)
+                    else -> mod.scopes
+                }
+                // NOTE: no BUILTIN_WHITELIST filter here (unlike the JAR
+                // track). Builtin packages still need their explicit APK key:
+                // phase 1 (shouldInjectApk) fires ONLY on
+                // pixel_extra_parts_inject_apk_<pkg> == 1, the hardcoded
+                // whitelist covers the JAR track alone. Filtering here
+                // silently drops launcher/SystemUI APK targets (observed live:
+                // nexuslauncher/launcher3 never got their keys).
+                for (pkg in targets) {
+                    if (pkg == "android" || pkg == "*" || pkg.isBlank()) continue
+                    out.add(pkg)
+                }
+            }
+            out
+        }
+        val old = readSyncedApkTargets(context)
+        for (pkg in old - desired) {
+            removeFromApkWhitelist(context, pkg)
+        }
+        for (pkg in desired - old) {
+            // No "explicit block" check here by design: the ONLY writers
+            // of 0-keys are our own diff/handoff cleanups, which must never
+            // veto a re-add (a stale cleanup-0 would otherwise brick the
+            // target after the next toggle — observed live). User exclusions
+            // flow through the desired-set diff (scope edits), not 0-keys.
+            addToApkWhitelist(context, pkg)
+        }
+        writeSyncedApkTargets(context, desired)
+        Log.i(TAG, "APK whitelist exact sync: desired=${desired.size}"
+                + " removed=${(old - desired).size} handoff=$handoff")
+        return desired
+    } catch (t: Throwable) {
+        Log.e(TAG, "APK whitelist exact sync failed", t)
+    }
+    return emptySet()
 }
 
 internal fun getEffectiveTargets(addon: AddonUiModel): Set<String> {

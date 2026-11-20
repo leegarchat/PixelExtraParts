@@ -2,7 +2,7 @@ diff --git a/wact/orig.java b/wact/new.java
 index 1e47a53..bf872cf 100644
 --- a/frameworks/base/core/java/android/app/ActivityThread.java
 +++ b/frameworks/base/core/java/android/app/ActivityThread.java
-@@ -334,6 +334,41 @@ public final class ActivityThread extends ClientTransactionHandler
+@@ -334,6 +334,118 @@ public final class ActivityThread extends ClientTransactionHandler
      private static DdmSyncStageUpdater newDdmSyncStageUpdater() {
          return new DdmSyncStageUpdater();
      }
@@ -14,6 +14,18 @@ index 1e47a53..bf872cf 100644
 +            "com.android.launcher3"
 +    ));
 +    private static final String PIXEL_PARTS_INJECT_PREFIX = "pixel_extra_parts_inject_package_";
++    // PR1: APK-module targets live under a SEPARATE key namespace so the
++    // Vector handoff can drop APK dispatch without touching JAR targets:
++    // "pixel_extra_parts_inject_apk_<pkg>".
++    private static final String PIXEL_PARTS_INJECT_APK_PREFIX = "pixel_extra_parts_inject_apk_";
++    // PR1: system-wide foreign-framework flag. The init/sysprop detector
++    // (sys.pixelparts.external_xposed) is mirrored by the manager into
++    // Settings.Global (pixel_addon_external_xposed_active) because no
++    // app/init domain may read /data/adb (adb_data_file is adbd-only).
++    private static final String PIXEL_PARTS_EXTERNAL_XPOSED_SETTING =
++            "pixel_addon_external_xposed_active";
++    private static final String PIXEL_PARTS_EXTERNAL_XPOSED_MANUAL_SETTING =
++            "pixel_addon_external_xposed_manual";
 +    // TEMPORARY: APK-module (Xposed/LSPosed/Vector) kill-switch.
 +    // Reads Settings.Global pixel_addon_apk_modules_enabled at runtime
 +    // (published by the app boot receiver from res/values/experimental_flags.xml;
@@ -23,6 +35,71 @@ index 1e47a53..bf872cf 100644
 +    // phase 2 (late dispatch) in the same process.
 +    private static Class<?> pixelPartsEntryClass = null;
 +    // ------------------------------
++
++    // PR2a: isolated engine loader (closes H4). LsplantInject.jar is NEVER
++    // added to the target app's ClassLoader — it lives in its own
++    // PathClassLoader parented at the system/boot loader, so neither
++    // de.robv.android.xposed.*, io.github.libxposed.* nor
++    // org.pixel.customparts.* leak into the app (or clash with Vector's
++    // API classes). Created once per process.
++    private static ClassLoader pixelPartsEngineClassLoader = null;
++    /**
++     * Loads ModEntry from the isolated engine loader (NOT from appCl).
++     * appCl is only used as a sanity guard: if the system loader ever
++     * resolved to the app loader itself, fall back to its boot parent.
++     */
++    private static Class<?> pixelPartsLoadEntryClass(ClassLoader appCl) {
++        if (pixelPartsEntryClass != null) {
++            return pixelPartsEntryClass;
++        }
++        try {
++            if (pixelPartsEngineClassLoader == null) {
++                ClassLoader sys = ClassLoader.getSystemClassLoader();
++                if (sys == null || sys == appCl) {
++                    sys = appCl != null ? appCl.getParent() : null;
++                }
++                pixelPartsEngineClassLoader = new dalvik.system.PathClassLoader(
++                        "/system/framework/LsplantInject.jar", sys);
++            }
++            pixelPartsEntryClass = Class.forName(
++                    "org.pixel.customparts.lsplantinject.ModEntry", true,
++                    pixelPartsEngineClassLoader);
++        } catch (Throwable t) {
++            android.util.Log.e("PixelParts", "Engine class load failed", t);
++        }
++        return pixelPartsEntryClass;
++    }
++
++    /**
++     * PR1: system-wide foreign-framework (Vector/LSPosed) detector for the
++     * framework side. Mirrors ApkModulesGate.isExternalXposedActive without
++     * referencing it (framework cannot). sysprop first (init detector),
++     * then the manager-published Settings.Global mirror (system_app boot
++     * scan over installed manager packages — no /data/adb reads needed).
++     */
++    private static boolean pixelPartsExternalXposedActive(android.content.Context ctx) {
++        try {
++            Class<?> sp = Class.forName("android.os.SystemProperties");
++            java.lang.reflect.Method m = sp.getDeclaredMethod(
++                    "getBoolean", String.class, boolean.class);
++            if ((Boolean) m.invoke(null, "sys.pixelparts.external_xposed", false)) {
++                return true;
++            }
++        } catch (Throwable ignored) {
++        }
++        try {
++            if (ctx != null && (android.provider.Settings.Global.getInt(
++                    ctx.getContentResolver(),
++                    PIXEL_PARTS_EXTERNAL_XPOSED_SETTING, 0) == 1
++                    || android.provider.Settings.Global.getInt(
++                    ctx.getContentResolver(),
++                    PIXEL_PARTS_EXTERNAL_XPOSED_MANUAL_SETTING, 0) == 1)) {
++                return true;
++            }
++        } catch (Throwable ignored) {
++        }
++        return false;
++    }
 +
 +    /**
 +     * PixelExtraParts: runtime read of the APK-modules kill-switch.
@@ -44,7 +121,7 @@ index 1e47a53..bf872cf 100644
  
      /** @hide */
      public static final String TAG = "ActivityThread";
-@@ -8327,6 +8362,108 @@ public final class ActivityThread extends ClientTransactionHandler
+@@ -8327,6 +8362,122 @@ public final class ActivityThread extends ClientTransactionHandler
  
          long timestampApplicationOnCreateNs = 0;
          try {
@@ -70,40 +147,50 @@ index 1e47a53..bf872cf 100644
 +                android.util.Log.w("PixelParts", "Failed to check safe mode", t);
 +            }
 +            if (!pixelPartsSafeMode && data.appInfo.packageName != null && !Process.isIsolated()) {
-+                boolean shouldInject = false;
++                // PR1: two independent tracks. JAR track (phase 2 addons) and
++                // APK track (phase-1 module dispatch) are decided separately
++                // so the Vector handoff can kill the APK track while JAR
++                // addons keep working (or vice versa for JAR-only packages).
++                boolean pixelPartsExternal = pixelPartsExternalXposedActive(appContext);
++                boolean shouldInjectJar = false;
++                boolean shouldInjectApk = false;
 +                String pkgName = data.appInfo.packageName;
 +
-+                // 1. Проверка по дефолтному списку (Hardcoded Whitelist)
++                // 1. JAR track: hardcoded whitelist (SystemUI/Launcher) OR
++                // explicit dynamic key pixel_extra_parts_inject_package_<pkg>.
 +                if (PIXEL_PARTS_DEFAULT_WHITELIST.contains(pkgName)) {
-+                    shouldInject = true;
++                    shouldInjectJar = true;
 +                }
 +
-+                // 1b. system_server ("android"): inject ONLY when a system-scope
-+                // modern module is installed (flag mirrored by XposedModuleHost;
-+                // 0/absent = skip). NOTE: the flag is seeded by scans in other
-+                // processes / manager rescan and persists in Settings.Global —
-+                // after placing a system-scope APK, seed once via
-+                // `settings put global pixelparts_xposed_has_system 1`
-+                // (manager UI will own this later). HookEntry runs ONLY the
-+                // module system dispatch there (no globals, no addons).
++                // 1b. system_server ("android") APK track ONLY: inject when a
++                // system-scope modern module is installed (flag mirrored by
++                // XposedModuleHost; 0/absent = skip). NOTE: the system
++                // service path does not run handleBindApplication on AOSP
++                // (systemMain), so this branch covers hosted "android"
++                // binds; ModEntry.init() handles the real system_server.
++                // HookEntry runs ONLY the module system dispatch there
++                // (no globals, no addons).
 +                if ("android".equals(pkgName)) {
 +                    try {
 +                        if (appContext != null
++                                && !pixelPartsExternal
 +                                && pixelPartsApkModulesEnabled(appContext)
 +                                && android.provider.Settings.Global
 +                                .getInt(appContext.getContentResolver(),
 +                                        "pixelparts_xposed_has_system", 0) == 1) {
-+                            shouldInject = true;
++                            shouldInjectApk = true;
 +                        }
 +                    } catch (Throwable t) {
 +                        android.util.Log.w("PixelParts", "Failed to check system modules", t);
 +                    }
 +                }
 +
-+                // 2. Проверка динамических настроек (Settings.Global)
-+                // Формируем ключ: pixel_extra_parts_inject_package_com.example.app
++                // 2. Dynamic tracks (Settings.Global):
++                // JAR: pixel_extra_parts_inject_package_<pkg> (0 = never).
++                // APK: pixel_extra_parts_inject_apk_<pkg>, only when the APK
++                // kill-switch is on AND no foreign framework owns dispatch.
++                // чтобы не конфликтовать с существующей переменной AOSP.
 +                try {
-+                    // чтобы не конфликтовать с существующей переменной AOSP.
 +                    if (appContext != null) {
 +                        String key = PIXEL_PARTS_INJECT_PREFIX + pkgName;
 +
@@ -111,37 +198,41 @@ index 1e47a53..bf872cf 100644
 +                                appContext.getContentResolver(), key, -1);
 +
 +                        if (override == 1) {
-+                            shouldInject = true;
++                            shouldInjectJar = true;
 +                        } else if (override == 0) {
-+                            shouldInject = false;
++                            shouldInjectJar = false;
 +                        }
 +                    }
 +                } catch (Throwable t) {
 +                    android.util.Log.w("PixelParts", "Failed to check inject settings", t);
 +                }
++                try {
++                    if (appContext != null
++                            && !pixelPartsExternal
++                            && pixelPartsApkModulesEnabled(appContext)) {
++                        int apkOverride = android.provider.Settings.Global.getInt(
++                                appContext.getContentResolver(),
++                                PIXEL_PARTS_INJECT_APK_PREFIX + pkgName, -1);
++                        if (apkOverride == 1) {
++                            shouldInjectApk = true;
++                        }
++                    }
++                } catch (Throwable t) {
++                    android.util.Log.w("PixelParts", "Failed to check APK inject settings", t);
++                }
 +
-+                // 3. Сама инъекция (только если shouldInject == true):
-+                // dex load + phase-1 module dispatch (pre-Application).
-+                if (shouldInject) {
++                // PR2a: engine classes load from the isolated
++                // pixelPartsEngineClassLoader (never appCl — H4). appCl is
++                // still passed through for module-scope class loading.
++                if (shouldInjectApk) {
 +                    try {
-+                        final String jarPath = "/system/framework/LsplantInject.jar";
-+                        final java.io.File jarFile = new java.io.File(jarPath);
-+
-+                        if (jarFile.exists()) {
++                        if (new java.io.File("/system/framework/LsplantInject.jar").exists()) {
 +                            final ClassLoader appCl = data.info.getClassLoader();
-+                            if (appCl instanceof dalvik.system.BaseDexClassLoader) {
-+                                dalvik.system.BaseDexClassLoader dexLoader =
-+                                        (dalvik.system.BaseDexClassLoader) appCl;
-+
-+                                dexLoader.addDexPath(jarPath);
-+
-+                                Class<?> entry = appCl.loadClass("org.pixel.customparts.lsplantinject.ModEntry");
-+                                pixelPartsEntryClass = entry;
++                            Class<?> entry = pixelPartsLoadEntryClass(appCl);
++                            if (entry != null) {
 +                                java.lang.reflect.Method m = entry.getDeclaredMethod("initEarly",
 +                                        android.content.Context.class, ClassLoader.class, String.class);
 +                                m.invoke(null, appContext, appCl, pkgName);
-+
-+                                // android.util.Log.i("PixelParts", "Injected into: " + pkgName);
 +                            }
 +                        }
 +                    } catch (Throwable t) {
@@ -153,20 +244,62 @@ index 1e47a53..bf872cf 100644
              // If the app is being launched for full backup or restore, bring it up in
              // a restricted environment with the base application class.
              app = data.info.makeApplicationInner(data.restrictedBackupMode, null);
-@@ -8376,6 +8513,20 @@ public final class ActivityThread extends ClientTransactionHandler
+@@ -8376,6 +8513,62 @@ public final class ActivityThread extends ClientTransactionHandler
                  throw new RuntimeException(
                      "Exception thrown in onCreate() of " + data.instrumentationName, e);
              }
 +            // --- [PixelParts] LATE MODULES START ---
-+            // Phase 2: JAR addons, after Application
-+            // creation (ModEntry.init path, which also replays a missed
-+            // phase 1). Runs only when phase 1 below injected this process.
++            // Phase 2: JAR addons, after Application creation (ModEntry.init
++            // path). PR1: runs INDEPENDENTLY of phase 1 — if phase 1 never
++            // injected (Vector handoff = full no-op, or JAR-only package),
++            // the engine is loaded here before dispatch. Phase-1 APK state
++            // (pixelPartsEntryClass) is reused when present.
++            // F3: Safe Mode covers phase 2 as well — with
++            // pixel_addon_safe_mode=1 neither the engine nor liblspbridge.so
++            // may load here (phase 1 already bailed above).
 +            try {
-+                if (pixelPartsEntryClass != null) {
++                if (!pixelPartsSafeMode) {
++                boolean pixelPartsNeedLate = pixelPartsEntryClass != null;
++                if (!pixelPartsNeedLate && app != null && appContext != null
++                        && data.appInfo != null && data.appInfo.packageName != null
++                        && !Process.isIsolated()) {
++                    boolean pixelPartsJar = PIXEL_PARTS_DEFAULT_WHITELIST
++                            .contains(data.appInfo.packageName);
++                    try {
++                        int jarOverride = android.provider.Settings.Global.getInt(
++                                appContext.getContentResolver(),
++                                PIXEL_PARTS_INJECT_PREFIX + data.appInfo.packageName, -1);
++                        if (jarOverride == 1) {
++                            pixelPartsJar = true;
++                        } else if (jarOverride == 0) {
++                            pixelPartsJar = false;
++                        }
++                    } catch (Throwable ignored) {
++                    }
++                    // PR2a: independent engine load into the isolated
++                    // pixelPartsEngineClassLoader (never appCl — H4).
++                    if (pixelPartsJar) {
++                        try {
++                            if (new java.io.File("/system/framework/LsplantInject.jar").exists()) {
++                                Class<?> entry = pixelPartsLoadEntryClass(
++                                        data.info.getClassLoader());
++                                if (entry != null) {
++                                    pixelPartsEntryClass = entry;
++                                    pixelPartsNeedLate = true;
++                                }
++                            }
++                        } catch (Throwable t) {
++                            android.util.Log.e("PixelParts",
++                                    "Late engine load failed for " + data.appInfo.packageName, t);
++                        }
++                    }
++                }
++                if (pixelPartsNeedLate && pixelPartsEntryClass != null) {
 +                    java.lang.reflect.Method pixelPartsLateInit =
 +                            pixelPartsEntryClass.getDeclaredMethod("init");
 +                    pixelPartsLateInit.invoke(null);
 +                }
++                } // (!pixelPartsSafeMode)
 +            } catch (Throwable t) {
 +                android.util.Log.e("PixelParts", "Late module dispatch failed", t);
 +            }

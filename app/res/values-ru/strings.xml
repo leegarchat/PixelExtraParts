@@ -1249,6 +1249,10 @@
     <string name="addon_safe_mode_exit">Выйти из безопасного режима</string>
     <string name="addon_tab_jars">JAR</string>
     <string name="addon_tab_modules">APK-модули</string>
+    <string name="addon_external_xposed_title">Управляется Vector</string>
+    <string name="addon_external_xposed_desc">Активен фреймворк Vector/LSPosed — APK-модули загружает он. Встроенный APK-хост отключён во избежание двойного диспатча.</string>
+    <string name="addon_external_manual_title">Внешний Xposed / Vector (вручную)</string>
+    <string name="addon_external_manual_desc">Принудительно передать APK-модули внешнему фреймворку (паразитный Vector без приложения-менеджера). Пока включено, встроенный APK-вайтлист очищен.</string>
     <string name="addon_modules_empty_title">Xposed-модули не найдены</string>
     <string name="addon_modules_empty_desc">Установленные приложения с модулями LSPosed/Vector появятся здесь</string>
     <string name="addon_section_system">Системные модули</string>

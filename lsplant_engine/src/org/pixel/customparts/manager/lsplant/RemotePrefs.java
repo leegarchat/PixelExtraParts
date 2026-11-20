@@ -54,6 +54,7 @@ public final class RemotePrefs implements SharedPreferences {
     private final List<OnSharedPreferenceChangeListener> listeners = new ArrayList<>();
     private boolean loaded = false;
     private long loadedMtime = 0L;
+    private long loadedSize = -1L;
 
     private RemotePrefs(File file, String group) {
         this.file = file;
@@ -122,18 +123,53 @@ public final class RemotePrefs implements SharedPreferences {
         }
     }
 
+    /**
+     * Freshness gate for every read path (H9): when another process
+     * (module UI, PrefsMirror, a second target) changed the file since
+     * our last load, re-read instead of serving stale defaults — no app
+     * restart needed after flipping a toggle in the module UI.
+     * Callers already hold the instance monitor.
+     */
+    private void ensureFreshLocked() {
+        if (!loaded) {
+            ensureLoaded();
+            return;
+        }
+        try {
+            if (!file.exists()
+                    || file.lastModified() != loadedMtime
+                    || file.length() != loadedSize) {
+                loaded = false;
+                values.clear();
+                ensureLoaded();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private synchronized void ensureLoaded() {
         if (loaded) return;
         loaded = true;
         loadedMtime = file.exists() ? file.lastModified() : 0L;
+        loadedSize = file.exists() ? file.length() : -1L;
         if (!file.exists()) {
             Log.w(TAG, "Prefs file missing (manager did not create it?): " + file);
             return;
         }
         FileInputStream in = null;
+        java.nio.channels.FileLock sharedLock = null;
         try {
             XmlPullParser parser = XmlPullParserFactory.newInstance().newPullParser();
             in = new FileInputStream(file);
+            // H9: shared read lock — a concurrent persistLocked() in
+            // another process holds the exclusive lock, so we never parse
+            // a half-truncated file into blank defaults. Advisory only;
+            // failure degrades to unlocked read with a one-time log.
+            try {
+                sharedLock = in.getChannel().lock(0L, Long.MAX_VALUE, true);
+            } catch (Throwable t) {
+                Log.w(TAG, "Shared lock unavailable on " + file + ", reading unlocked", t);
+            }
             parser.setInput(in, "UTF-8");
             int event = parser.getEventType();
             String wantGroup = null;
@@ -204,6 +240,12 @@ public final class RemotePrefs implements SharedPreferences {
             Log.w(TAG, "Failed to load " + file + ", starting empty", t);
             values.clear();
         } finally {
+            if (sharedLock != null) {
+                try {
+                    sharedLock.release();
+                } catch (Throwable ignored) {
+                }
+            }
             if (in != null) {
                 try {
                     in.close();
@@ -211,25 +253,51 @@ public final class RemotePrefs implements SharedPreferences {
                 }
             }
         }
+        loadedSize = file.exists() ? file.length() : -1L;
     }
 
     /**
-     * Persists ALL groups (read-modify-write the whole file in place —
-     * truncate, no tmp/rename: untrusted apps may not create files here).
+     * Persists ALL groups under an exclusive file lock (H9, sepolicy
+     * {@code lock} on {@code pixelparts_rprefs_file}): re-reads sibling
+     * groups from the SAME locked file, merges our group, truncates and
+     * rewrites in place (no tmp/rename — MAC neverallow on create) and
+     * fsyncs. Readers holding the shared lock in ensureLoaded() never
+     * observe a torn file.
      */
     private synchronized boolean persistLocked() {
         if (!file.exists()) {
             Log.e(TAG, "Cannot persist, file missing (manager must create it): " + file);
             return false;
         }
-        // Re-read other groups so a concurrent writer's groups survive.
-        Map<String, Map<String, Object>> all = readAllGroups();
-        all.put(group, new HashMap<>(values));
-        FileOutputStream out = null;
+        java.io.RandomAccessFile raf = null;
+        java.nio.channels.FileLock exclusive = null;
         try {
-            out = new FileOutputStream(file, false);
+            raf = new java.io.RandomAccessFile(file, "rw");
+            exclusive = raf.getChannel().lock();
+            // B2: re-read sibling groups through the SAME locked FD.
+            // A second FileInputStream on this inode would drop our fcntl
+            // lock the moment it closes — the truncate+write below would
+            // then run unprotected. Snapshot bytes first, parse from memory.
+            Map<String, Map<String, Object>> all;
+            try {
+                long len = raf.length();
+                if (len <= 0 || len > (1 << 20)) {
+                    all = new HashMap<>();
+                } else {
+                    byte[] existing = new byte[(int) len];
+                    raf.seek(0);
+                    raf.readFully(existing);
+                    all = readGroupedMap(
+                            new java.io.ByteArrayInputStream(existing));
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Snapshot read failed for " + file + ", merging into empty", t);
+                all = new HashMap<>();
+            }
+            all.put(group, new HashMap<>(values));
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
             XmlSerializer ser = XmlPullParserFactory.newInstance().newSerializer();
-            ser.setOutput(out, "UTF-8");
+            ser.setOutput(bos, "UTF-8");
             ser.startDocument("UTF-8", true);
             ser.startTag(null, "rprefs");
             List<String> groups = new ArrayList<>(all.keySet());
@@ -243,18 +311,27 @@ public final class RemotePrefs implements SharedPreferences {
             ser.endTag(null, "rprefs");
             ser.endDocument();
             ser.flush();
-            out.getFD().sync();
-            out.close();
-            out = null;
+            byte[] data = bos.toByteArray();
+            raf.setLength(0);
+            raf.seek(0);
+            raf.write(data);
+            raf.getFD().sync();
             loadedMtime = file.exists() ? file.lastModified() : 0L;
+            loadedSize = file.exists() ? file.length() : -1L;
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "Failed to persist " + file, t);
             return false;
         } finally {
-            if (out != null) {
+            if (exclusive != null) {
                 try {
-                    out.close();
+                    exclusive.release();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (raf != null) {
+                try {
+                    raf.close();
                 } catch (Throwable ignored) {
                 }
             }
@@ -267,12 +344,35 @@ public final class RemotePrefs implements SharedPreferences {
     }
 
     private static Map<String, Map<String, Object>> readGroupedMap(File f) {
-        Map<String, Map<String, Object>> all = new HashMap<>();
-        if (f == null || !f.exists()) return all;
+        if (f == null || !f.exists()) return new HashMap<>();
         FileInputStream in = null;
         try {
-            XmlPullParser parser = XmlPullParserFactory.newInstance().newPullParser();
             in = new FileInputStream(f);
+            return readGroupedMap(in);
+        } catch (Throwable ignored) {
+            return new HashMap<>();
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /**
+     * B2: parses groups from an already-open stream. persistLocked()
+     * feeds it a snapshot read through its OWN locked FD — opening (and
+     * closing) a second FileInputStream on the same inode would drop the
+     * process's fcntl lock before the truncate+write below.
+     */
+    private static Map<String, Map<String, Object>> readGroupedMap(
+            java.io.InputStream in) {
+        Map<String, Map<String, Object>> all = new HashMap<>();
+        if (in == null) return all;
+        try {
+            XmlPullParser parser = XmlPullParserFactory.newInstance().newPullParser();
             parser.setInput(in, "UTF-8");
             int event = parser.getEventType();
             String cur = null;
@@ -344,14 +444,8 @@ public final class RemotePrefs implements SharedPreferences {
                 event = parser.next();
             }
         } catch (Throwable ignored) {
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (Throwable ignored) {
-                }
-            }
         }
+        // NOTE: stream ownership stays with the caller (see B2) — no close here.
         return all;
     }
 
@@ -409,7 +503,9 @@ public final class RemotePrefs implements SharedPreferences {
     /** True when the file changed on disk since the last load. */
     public synchronized boolean hasFileChanged() {
         try {
-            return file.exists() && file.lastModified() != loadedMtime;
+            return file.exists()
+                    && (file.lastModified() != loadedMtime
+                            || file.length() != loadedSize);
         } catch (Throwable ignored) {
             return false;
         }
@@ -520,13 +616,13 @@ public final class RemotePrefs implements SharedPreferences {
 
     @Override
     public synchronized Map<String, ?> getAll() {
-        ensureLoaded();
+        ensureFreshLocked();
         return new HashMap<>(values);
     }
 
     @Override
     public synchronized String getString(String key, String defValue) {
-        ensureLoaded();
+        ensureFreshLocked();
         Object v = values.get(key);
         return v instanceof String ? (String) v : defValue;
     }
@@ -534,7 +630,7 @@ public final class RemotePrefs implements SharedPreferences {
     @Override
     @SuppressWarnings("unchecked")
     public synchronized Set<String> getStringSet(String key, Set<String> defValues) {
-        ensureLoaded();
+        ensureFreshLocked();
         Object v = values.get(key);
         if (v instanceof Set) return new HashSet<>((Set<String>) v);
         return defValues;
@@ -542,41 +638,41 @@ public final class RemotePrefs implements SharedPreferences {
 
     @Override
     public synchronized int getInt(String key, int defValue) {
-        ensureLoaded();
+        ensureFreshLocked();
         Object v = values.get(key);
         return v instanceof Integer ? (Integer) v : defValue;
     }
 
     @Override
     public synchronized long getLong(String key, long defValue) {
-        ensureLoaded();
+        ensureFreshLocked();
         Object v = values.get(key);
         return v instanceof Long ? (Long) v : defValue;
     }
 
     @Override
     public synchronized float getFloat(String key, float defValue) {
-        ensureLoaded();
+        ensureFreshLocked();
         Object v = values.get(key);
         return v instanceof Float ? (Float) v : defValue;
     }
 
     @Override
     public synchronized boolean getBoolean(String key, boolean defValue) {
-        ensureLoaded();
+        ensureFreshLocked();
         Object v = values.get(key);
         return v instanceof Boolean ? (Boolean) v : defValue;
     }
 
     @Override
     public synchronized boolean contains(String key) {
-        ensureLoaded();
+        ensureFreshLocked();
         return values.containsKey(key);
     }
 
     @Override
     public synchronized Editor edit() {
-        ensureLoaded();
+        ensureFreshLocked();
         return new EditorImpl();
     }
 
@@ -660,7 +756,7 @@ public final class RemotePrefs implements SharedPreferences {
         @Override
         public boolean commit() {
             synchronized (RemotePrefs.this) {
-                ensureLoaded();
+                ensureFreshLocked();
                 if (clearAll) {
                     values.clear();
                     clearAll = false;

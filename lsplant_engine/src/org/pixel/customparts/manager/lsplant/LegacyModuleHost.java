@@ -6,6 +6,7 @@ import android.util.Log;
 
 import dalvik.system.DexClassLoader;
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.IXposedHookInitPackageResources;
 import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
@@ -59,10 +60,46 @@ public class LegacyModuleHost {
         if (!ApkModulesGate.isEnabled(context)) return;
         if (scanned) return;
         scanned = true;
+        // H9: manager snapshot first (no PackageManager in untrusted).
+        scanManagerRegistry(context);
         scanDir(new File("/system_ext/etc/pixelparts/addons"));
         scanDir(new File("/data/pixelparts/addons"));
         scanRegisteredList(context);
         Log.d(TAG, "Legacy scan complete: " + modules.size() + " module(s).");
+    }
+
+    /** Fills legacy records from the manager snapshot (primary source). */
+    private static void scanManagerRegistry(Context context) {
+        for (XposedModuleHost.RegistryEntry e : XposedModuleHost.readManagerRegistry(context)) {
+            if (!"legacy".equals(e.type)) continue;
+            File apk = new File(e.apk);
+            if (!apk.getName().endsWith(".apk") || !apk.canRead()) continue;
+            boolean dup = false;
+            for (LegacyRecord m : modules.values()) {
+                if (e.apk.equals(m.apkPath)) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (dup) continue;
+            try {
+                List<String> names = XposedModuleHost.readZipLines(
+                        e.apk, "assets/xposed_init");
+                if (names.isEmpty()) continue;
+                LegacyRecord rec = new LegacyRecord();
+                rec.id = XposedModuleHost.moduleIdFor(apk);
+                rec.apkPath = apk.getAbsolutePath();
+                rec.pkgName = e.pkg;
+                rec.classNames.addAll(names);
+                rec.scopes.addAll(e.scopes);
+                modules.put(rec.id, rec);
+                Log.d(TAG, "Registry legacy module: " + rec.id
+                        + " classes=" + rec.classNames.size()
+                        + " scopes=" + rec.scopes.size());
+            } catch (Throwable t) {
+                Log.w(TAG, "Registry legacy module failed for " + e.apk, t);
+            }
+        }
     }
 
     /** APK paths registered by the manager UI (installed modules). */
@@ -155,7 +192,18 @@ public class LegacyModuleHost {
                 }
             }
             if (modules.containsKey(rec.id)) {
-                Log.w(TAG, "Duplicate legacy module id " + rec.id + " — overwriting.");
+                // H9/B1: registry snapshot runs before the zip fallbacks —
+                // never overwrite its pkgName/scopes with a bare re-scan.
+                Log.d(TAG, "Duplicate legacy module id " + rec.id + " — keeping "
+                        + modules.get(rec.id).apkPath);
+                return;
+            }
+            for (LegacyRecord m : modules.values()) {
+                if (rec.apkPath.equals(m.apkPath)) {
+                    Log.d(TAG, "Duplicate legacy module path " + rec.apkPath
+                            + " — keeping " + m.id);
+                    return;
+                }
             }
             modules.put(rec.id, rec);
             Log.d(TAG, "Indexed legacy module: " + rec.id
@@ -270,8 +318,11 @@ public class LegacyModuleHost {
         try {
             File odexDir = context.getDir("xposed_legacy", Context.MODE_PRIVATE);
             String libPath = XposedModuleHost.nativeLibDirFor(rec.apkPath, odexDir);
+            // PR2a: filtered parent (ModuleApiClassLoader) — the target
+            // app's loader is never a parent (H5); see XposedModuleHost.
             DexClassLoader loader = new DexClassLoader(rec.apkPath,
-                    odexDir.getAbsolutePath(), libPath, appClassLoader);
+                    odexDir.getAbsolutePath(), libPath,
+                    ModuleApiClassLoader.getInstance());
             for (String name : rec.classNames) {
                 try {
                     Class<?> clazz = Class.forName(name, false, loader);
@@ -355,6 +406,28 @@ public class LegacyModuleHost {
                     inst.handleLoadPackage(lp);
                 } catch (Throwable t) {
                     Log.e(TAG, "handleLoadPackage failed for " + rec.id, t);
+                }
+            }
+            // Resource hooks (layout/string replacement): fired right after
+            // handleLoadPackage with the target's live Resources. Missing
+            // interface in our shim used to kill module load with CNFE
+            // (PixelLauncherEnhanced) — the interface now exists and is
+            // whitelisted in ModuleApiClassLoader.
+            for (IXposedHookLoadPackage inst : rec.instances) {
+                if (!(inst instanceof IXposedHookInitPackageResources)) continue;
+                try {
+                    de.robv.android.xposed.callbacks.XC_InitPackageResources
+                            .InitPackageResourcesParam rp =
+                            new de.robv.android.xposed.callbacks.XC_InitPackageResources
+                                    .InitPackageResourcesParam();
+                    rp.packageName = packageName;
+                    try {
+                        rp.res = context.getResources();
+                    } catch (Throwable ignored) {
+                    }
+                    ((IXposedHookInitPackageResources) inst).handleInitPackageResources(rp);
+                } catch (Throwable t) {
+                    Log.e(TAG, "handleInitPackageResources failed for " + rec.id, t);
                 }
             }
         }
