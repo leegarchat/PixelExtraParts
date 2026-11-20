@@ -790,7 +790,7 @@ private fun AddonCardHeader(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "v${addon.version}",
+                            stringResource(R.string.addon_version_format, addon.version),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
@@ -866,7 +866,7 @@ private fun AddonCardHeader(
                     // Settings-only addon: show info chip instead of scope
                     SuggestionChip(
                         onClick = onHeaderClick,
-                        label = { Text("Settings UI", style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(stringResource(R.string.addon_settings_ui_chip), style = MaterialTheme.typography.labelSmall) },
                         icon = {
                             Icon(
                                 if (settingsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,

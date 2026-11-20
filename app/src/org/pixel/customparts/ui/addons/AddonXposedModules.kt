@@ -390,8 +390,9 @@ internal fun XposedModulesSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (mod.versionName.isNotEmpty() || mod.minApi > 0) {
                             Text(
-                                "v${mod.versionName}" + (if (mod.minApi > 0) " · API ${mod.minApi}" else "") +
-                                    (if (mod.isLegacy) " · legacy" else ""),
+                                stringResource(R.string.addon_version_format, mod.versionName) +
+                                    (if (mod.minApi > 0) stringResource(R.string.addon_version_api_suffix, mod.minApi) else "") +
+                                    (if (mod.isLegacy) stringResource(R.string.addon_legacy_suffix) else ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -403,10 +404,11 @@ internal fun XposedModulesSection(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val targetsNone = stringResource(R.string.addon_targets_none)
                     val targetsLabel = when (mod.scopeMode) {
-                        1 -> mod.customTargets.joinToString(", ").ifEmpty { "—" }
-                        2 -> (mod.scopes + mod.customTargets).joinToString(", ").ifEmpty { "—" }
-                        else -> mod.scopes.joinToString(", ").ifEmpty { "—" }
+                        1 -> mod.customTargets.joinToString(", ").ifEmpty { targetsNone }
+                        2 -> (mod.scopes + mod.customTargets).joinToString(", ").ifEmpty { targetsNone }
+                        else -> mod.scopes.joinToString(", ").ifEmpty { targetsNone }
                     }
                     Text(targetsLabel, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -435,7 +437,11 @@ internal fun XposedModulesSection(
             title = { Text(target.label) },
             text = {
                 Column {
-                    val modes = listOf(0 to "Manifest", 1 to "Custom", 2 to "Merge")
+                    val modes = listOf(
+                        0 to stringResource(R.string.addon_scope_mode_manifest),
+                        1 to stringResource(R.string.addon_scope_mode_custom),
+                        2 to stringResource(R.string.addon_scope_mode_merge)
+                    )
                     for ((v, label) in modes) {
                         Row(verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier

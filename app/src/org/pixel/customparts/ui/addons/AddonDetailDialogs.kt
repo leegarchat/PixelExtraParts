@@ -199,7 +199,7 @@ internal fun AddonDetailDialog(
                 Column(modifier = Modifier.padding(top = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "ID: ",
+                            stringResource(R.string.addon_detail_id_label),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -216,7 +216,7 @@ internal fun AddonDetailDialog(
                     if (addon.entryClass.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Class: ",
+                                stringResource(R.string.addon_detail_class_label),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

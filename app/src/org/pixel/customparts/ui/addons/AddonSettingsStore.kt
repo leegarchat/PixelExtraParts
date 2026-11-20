@@ -356,7 +356,7 @@ internal fun applyBinderActions(context: Context, actions: List<BinderActionDef>
     actions.forEach { action ->
         when (action.type) {
             "carrier_config" -> output += applyCarrierConfigOverride(context, action)
-            else -> output += "Unsupported binder action: ${action.type}"
+            else -> output += context.getString(R.string.addon_binder_unsupported, action.type)
         }
     }
     return output.filter { it.isNotBlank() }.joinToString("\n")
@@ -364,23 +364,24 @@ internal fun applyBinderActions(context: Context, actions: List<BinderActionDef>
 
 private fun applyCarrierConfigOverride(context: Context, action: BinderActionDef): String {
     val manager = context.getSystemService(CarrierConfigManager::class.java)
-        ?: return "CarrierConfigManager is not available"
+        ?: return context.getString(R.string.addon_carrier_no_manager)
     val subIds = resolveCarrierConfigSubIds(context, action)
-    if (subIds.isEmpty()) return "No subscription IDs resolved for carrier_config action"
+    if (subIds.isEmpty()) return context.getString(R.string.addon_carrier_no_subs)
     val bundle = if (action.clear) null else buildCarrierConfigBundle(action.values)
-    if (!action.clear && (bundle == null || bundle.isEmpty)) return "carrier_config action has no values"
+    if (!action.clear && (bundle == null || bundle.isEmpty)) return context.getString(R.string.addon_carrier_no_values)
     val results = mutableListOf<String>()
     subIds.forEach { subId ->
         try {
             manager.overrideConfig(subId, bundle)
             results += if (action.clear) {
-                "Cleared carrier config override for subId $subId"
+                context.getString(R.string.addon_carrier_cleared, subId)
             } else {
-                "Applied carrier config override for subId $subId (${action.values.size} values)"
+                context.getString(R.string.addon_carrier_applied, subId, action.values.size)
             }
         } catch (t: Throwable) {
             Log.e(TAG, "carrier_config override failed for subId $subId", t)
-            results += "carrier_config override failed for subId $subId: ${t.message ?: t.javaClass.simpleName}"
+            results += context.getString(R.string.addon_carrier_failed, subId,
+                t.message ?: t.javaClass.simpleName)
         }
     }
     return results.joinToString("\n")

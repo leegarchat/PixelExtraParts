@@ -559,8 +559,8 @@ private fun TileBindingControl(
 
     val tileMode = selectedTarget?.mode?.ifEmpty { setting.defaultString.ifEmpty { "toggle" } } ?: "toggle"
     val tileLabel = tileTitle.ifBlank { setting.title }
-    val summaryOn = setting.unit.ifEmpty { "On" }
-    val summaryOff = setting.description.ifEmpty { "Off" }
+    val summaryOn = setting.unit.ifEmpty { stringResource(R.string.addon_tile_summary_on) }
+    val summaryOff = setting.description.ifEmpty { stringResource(R.string.addon_tile_summary_off) }
     val carouselValues = selectedTarget?.values?.joinToString(",").orEmpty()
     val carouselLabels = selectedTarget?.labels?.joinToString(",").orEmpty()
     val longPressPageId = selectedActivity.ifBlank { selectedTarget?.pageId.orEmpty() }

@@ -27,4 +27,23 @@
     <string name="anim_direction_close">关闭</string>
     <string name="anim_phase_start">开始</string>
     <string name="anim_phase_end">结束</string>
+    <string name="addon_settings_ui_chip">设置</string>
+    <string name="addon_version_format">v%1$s</string>
+    <string name="addon_version_api_suffix"> · API %1$d</string>
+    <string name="addon_legacy_suffix"> · 旧版</string>
+    <string name="addon_targets_none">—</string>
+    <string name="addon_scope_mode_manifest">清单文件</string>
+    <string name="addon_scope_mode_custom">自定义</string>
+    <string name="addon_scope_mode_merge">合并</string>
+    <string name="addon_tile_summary_on">开</string>
+    <string name="addon_tile_summary_off">关</string>
+    <string name="addon_detail_id_label">ID：</string>
+    <string name="addon_detail_class_label">类：</string>
+    <string name="addon_binder_unsupported">不支持的 binder 操作：%1$s</string>
+    <string name="addon_carrier_no_manager">CarrierConfigManager 不可用</string>
+    <string name="addon_carrier_no_subs">未找到 carrier_config 操作的订阅 ID</string>
+    <string name="addon_carrier_no_values">carrier_config 操作没有值</string>
+    <string name="addon_carrier_applied">已为 subId %1$d 应用 carrier config 覆盖（%2$d 个值）</string>
+    <string name="addon_carrier_cleared">已清除 subId %1$d 的 carrier config 覆盖</string>
+    <string name="addon_carrier_failed">subId %1$d 的 carrier config 覆盖失败：%2$s</string>
 </resources>

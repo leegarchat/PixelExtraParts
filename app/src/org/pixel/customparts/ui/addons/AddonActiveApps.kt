@@ -299,7 +299,7 @@ private fun ActiveAppRow(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            "v${addon.version}",
+                            stringResource(R.string.addon_version_format, addon.version),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
