@@ -11,6 +11,7 @@ PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
     system_ext/etc/pixelparts/addons/icon_manager_settings.jar \
     system_ext/etc/pixelparts/addons/ims_carrier_config.jar \
     system_ext/etc/pixelparts/addons/launcher_hooks.jar \
+    system_ext/etc/pixelparts/addons/biometric_face_icon.jar \
     system_ext/etc/pixelparts/addons/settings_homepage_item.jar \
     system_ext/etc/pixelparts/addons/systemui_hooks.jar \
     system_ext/etc/pixelparts/addons/ram_purge.jar \
@@ -37,6 +38,7 @@ PRODUCT_PACKAGES += \
     settings_icon_style_override_addon \
     ims_carrier_config_addon \
     launcher_hooks_addon \
+    biometric_face_icon_addon \
     settings_homepage_item_addon \
     systemui_hooks_addon \
     ram_purge_addon \

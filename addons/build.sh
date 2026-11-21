@@ -267,6 +267,53 @@ else
         -d "$BUILD_DIR/stubs" \
         "$CORE_SRC"
 
+    # Modern libxposed API 102 surface (io.github.libxposed.api) served by our
+    # LSPlant engine. Compiled into throwaway stubs (compile-only, never
+    # dexed — at runtime the classes resolve from the engine loader).
+    # Closed set: api + the engine classes it links against (legacy bridge,
+    # LsplantBridge/RemotePrefs, callback types). XposedHelpers is skipped
+    # (needs full-framework symbols); modern-API addons don't need it.
+    # Needs pine jars on the classpath (legacy de.robv references).
+    MODERN_API_SRC="$SCRIPT_DIR/../lsplant_engine/src"
+    if [[ -d "$MODERN_API_SRC/io/github/libxposed/api" ]]; then
+        echo "  [1b/4] Compiling modern libxposed API stubs..."
+        MODERN_CP="$ANDROID_JAR"
+        [[ -f "$LSPLANT_XPOSED_JAR" ]] && MODERN_CP="$MODERN_CP:$LSPLANT_XPOSED_JAR"
+        [[ -f "$LSPLANT_CORE_JAR" ]] && MODERN_CP="$MODERN_CP:$LSPLANT_CORE_JAR"
+        [[ -f "$XPOSED_API_JAR" ]] && MODERN_CP="$MODERN_CP:$XPOSED_API_JAR"
+        : > "$BUILD_DIR/modern-sources.txt"
+        for f in \
+            "$MODERN_API_SRC/io/github/libxposed/api/XposedInterface.java" \
+            "$MODERN_API_SRC/io/github/libxposed/api/XposedInterfaceWrapper.java" \
+            "$MODERN_API_SRC/io/github/libxposed/api/XposedModule.java" \
+            "$MODERN_API_SRC/io/github/libxposed/api/XposedModuleInterface.java" \
+            "$MODERN_API_SRC/io/github/libxposed/api/ExceptionMode.java" \
+            "$MODERN_API_SRC/org/pixel/customparts/manager/lsplant/LsplantBridge.java" \
+            "$MODERN_API_SRC/org/pixel/customparts/manager/lsplant/LsplantEnvironment.java" \
+            "$MODERN_API_SRC/org/pixel/customparts/manager/lsplant/LsplantXposed.java" \
+            "$MODERN_API_SRC/org/pixel/customparts/manager/lsplant/RemotePrefs.java" \
+            "$MODERN_API_SRC/org/pixel/customparts/core/IHookEnvironment.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/XposedBridge.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/XC_MethodHook.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/XC_MethodReplacement.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/IXposedHookLoadPackage.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/IXposedHookZygoteInit.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/IXposedHookInitPackageResources.java" \
+            "$MODERN_API_SRC/de/robv/android/xposed/IXposedMod.java" \
+            ; do
+            [[ -f "$f" ]] && echo "$f" >> "$BUILD_DIR/modern-sources.txt"
+        done
+        for f in "$MODERN_API_SRC/de/robv/android/xposed/callbacks/"*.java; do
+            [[ -f "$f" ]] && echo "$f" >> "$BUILD_DIR/modern-sources.txt"
+        done
+        javac -J-Dfile.encoding=UTF-8 -encoding UTF-8 --release 11 -parameters \
+            -classpath "$MODERN_CP" \
+            -d "$BUILD_DIR/stubs" \
+            @"$BUILD_DIR/modern-sources.txt"
+    else
+        echo "  Warning: modern libxposed API sources not found (addons using io.github.libxposed.api will fail to compile)."
+    fi
+
     echo "  [2/4] Compiling addon sources..."
     ADDON_CP="$ANDROID_JAR:$BUILD_DIR/stubs"
     [[ -f "$LSPLANT_XPOSED_JAR" ]] && ADDON_CP="$ADDON_CP:$LSPLANT_XPOSED_JAR"

@@ -43,7 +43,7 @@ public final class XposedBridge {
 
 	/** @deprecated Use {@link #getXposedVersion()} instead. */
 	@Deprecated
-	public static int XPOSED_BRIDGE_VERSION = 90;
+	public static int XPOSED_BRIDGE_VERSION = 93;
 
 	// built-in handlers
 	private static final Map<Member, CopyOnWriteSortedSet<XC_MethodHook>> sHookedMethodCallbacks = new HashMap<>();
@@ -61,6 +61,7 @@ public final class XposedBridge {
 			@Override
 			public void hook(Member method, CopyOnWriteSortedSet<XC_MethodHook> callbacks) {
 				LSPlantDispatcher dispatcher = new LSPlantDispatcher(method, callbacks);
+				trackDispatcher(method, dispatcher);
 				if (!LsplantBridge.hookMember(method, dispatcher)) {
 					XposedBridge.log("LSPlant hook failed for " + method);
 				}
@@ -288,18 +289,103 @@ public final class XposedBridge {
 		return hookProvider.invokeOriginal(method, thisObject, args);
 	}
 
+	/**
+	 * @hide Internal around-hook carrier for the modern
+	 * {@code XposedInterface.Hooker} API. The dispatcher recognizes this
+	 * type directly and routes it through the recursive chain instead of
+	 * the classic before/after pair, so modern (around-style) and classic
+	 * (JAR/legacy) hooks compose on the same method.
+	 */
+	public abstract static class ModernHook extends XC_MethodHook {
+		public ModernHook() {
+			super();
+		}
+
+		public ModernHook(int priority) {
+			super(priority);
+		}
+
+		private volatile String hookId = null;
+
+		public String getHookId() {
+			return hookId;
+		}
+
+		public void setHookId(String id) {
+			hookId = id;
+		}
+
+		public abstract Object interceptModern(
+				io.github.libxposed.api.XposedInterface.Chain chain) throws Throwable;
+
+		public io.github.libxposed.api.ExceptionMode getExceptionMode() {
+			return io.github.libxposed.api.ExceptionMode.DEFAULT;
+		}
+
+		@Override
+		protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
+			throw new UnsupportedOperationException(
+					"ModernHook dispatches via interceptModern");
+		}
+	}
+
+	/**
+	 * @hide Proceed step handed to modern chains: continues the shared
+	 * dispatch at the next hook (or the original implementation).
+	 */
+	public interface HookNext {
+		Object proceed(Object[] args) throws Throwable;
+
+		Object proceedWith(Object thisObject, Object[] args) throws Throwable;
+	}
+
 	// LSPlant changed: per-method dispatch lives here (single native
 	// replacement runs the full before/original/after chain inline, so no
 	// CallFrame pairing needed). Same package => same access rights the
 	// the old engine Handler had.
 	/** @hide */
+	/**
+	 * Invokes a hooked method/constructor through the shared chain,
+	 * skipping callbacks with priority higher than {@code maxPriority}
+	 * (uplink for {@code Invoker.Type.Chain}; FULL includes everything).
+	 * Used by API-100/101/102 {@code getInvoker()} without re-hooking.
+	 */
+ public static Object invokeWithMaxPriority(Member method, Object thisObject,
+			Object[] args, int maxPriority) throws Throwable {
+		CopyOnWriteSortedSet<XC_MethodHook> callbacks;
+		synchronized (sHookedMethodCallbacks) {
+			callbacks = sHookedMethodCallbacks.get(method);
+		}
+		if (callbacks == null) {
+			throw new IllegalStateException("No hooks (and no original) for " + method);
+		}
+		// Snapshot + locate this member's dispatcher for the backup.
+		LSPlantDispatcher probe = findDispatcher(method);
+		if (probe == null) {
+			throw new IllegalStateException("LSPlant dispatcher missing for " + method);
+		}
+		return probe.invokeThrough(method, thisObject, args, maxPriority);
+	}
+
+	private static synchronized LSPlantDispatcher findDispatcher(Member method) {
+		// Dispatchers are created per hooked member in hookProvider.hook;
+		// keep a small side table here to serve invokers.
+		return dispatcherTable.get(method);
+	}
+
+	private static final java.util.Map<Member, LSPlantDispatcher> dispatcherTable =
+			new java.util.WeakHashMap<>();
+
+	static synchronized void trackDispatcher(Member method, LSPlantDispatcher d) {
+		dispatcherTable.put(method, d);
+	}
+
 	public static final class LSPlantDispatcher {
 		private final Member method;
 		private final boolean isStatic;
 		private final CopyOnWriteSortedSet<XC_MethodHook> callbacks;
 		private volatile Object backup;
 		private final Method callbackMethod;
-
 		public LSPlantDispatcher(Member method, CopyOnWriteSortedSet<XC_MethodHook> callbacks) {
 			this.method = method;
 			boolean stat;
@@ -330,7 +416,6 @@ public final class XposedBridge {
 		/** LSPlant replacement entry point. Signature must stay exactly this. */
 		public Object callback(Object[] args) throws Throwable {
 			Object[] callbacksSnapshot = callbacks.getSnapshot();
-			final int callbacksLength = callbacksSnapshot.length;
 
 			MethodHookParam param = new MethodHookParam();
 			param.method = method;
@@ -347,25 +432,35 @@ public final class XposedBridge {
 				param.args = params;
 			}
 
-			int beforeIdx = 0;
-			if (callbacksLength != 0) {
-				do {
-					try {
-						((XC_MethodHook) callbacksSnapshot[beforeIdx]).beforeHookedMethod(param);
-					} catch (Throwable t) {
-						XposedBridge.log(t);
-						param.setResult(null);
-						param.returnEarly = false;
-						continue;
-					}
-					if (param.returnEarly) {
-						beforeIdx++;
-						break;
-					}
-				} while (++beforeIdx < callbacksLength);
+			try {
+				dispatchAt(0, callbacksSnapshot, param,
+						io.github.libxposed.api.XposedInterface.PRIORITY_HIGHEST);
+			} catch (Throwable t) {
+				param.setThrowable(t);
 			}
 
-			if (!param.returnEarly) {
+			if (param.hasThrowable()) {
+				throw param.getThrowable();
+			}
+			return param.getResult();
+		}
+
+
+		/**
+		 * Recursive shared dispatch. Classic hooks keep exact legacy
+		 * semantics (before → downstream → after, reverse order, swallowed
+		 * after-exceptions restore prior state, thrown befores degrade to
+		 * result-null and continue). Modern hooks receive a Chain whose
+		 * proceed() continues at {@code index + 1}; their return value IS
+		 * the result (around-style). ExceptionMode: DEFAULT and PROTECTIVE
+		 * skip a throwing hooker (logged) and continue downstream unless it
+		 * already proceeded; PASSTHROUGH records the exception as the call
+		 * outcome. Callbacks with priority above {@code maxPriority} are
+		 * skipped entirely (Invoker.Type.Chain); FULL includes everything.
+		 */
+		private void dispatchAt(int index, Object[] snapshot, MethodHookParam param,
+				int maxPriority) throws Throwable {
+			if (index >= snapshot.length) {
 				try {
 					Object result = invokeOriginalNow(param);
 					param.setResult(result);
@@ -373,23 +468,136 @@ public final class XposedBridge {
 				} catch (Throwable t) {
 					param.setThrowable(t);
 				}
+				return;
 			}
+			Object cb = snapshot[index];
+			int prio;
+			try {
+				prio = ((XC_MethodHook) cb).priority;
+			} catch (Throwable ignored) {
+				prio = io.github.libxposed.api.XposedInterface.PRIORITY_DEFAULT;
+			}
+			if (prio > maxPriority) {
+				dispatchAt(index + 1, snapshot, param, maxPriority);
+				return;
+			}
+			if (cb instanceof ModernHook) {
+				final ModernHook mh = (ModernHook) cb;
+				final int nextIndex = index + 1;
+				final int chainMax = maxPriority;
+				io.github.libxposed.api.XposedModule.ChainImpl chain =
+						new io.github.libxposed.api.XposedModule.ChainImpl(
+								method, param.thisObject,
+								param.args == null ? new Object[0] : param.args.clone(),
+								new HookNext() {
+									@Override
+									public Object proceed(Object[] nextArgs) throws Throwable {
+										return proceedWith(param.thisObject, nextArgs);
+									}
 
-			for (int afterIdx = beforeIdx - 1; afterIdx >= 0; afterIdx--) {
-				Object lastResult = param.getResult();
-				Throwable lastThrowable = param.getThrowable();
+									@Override
+									public Object proceedWith(Object thisObject, Object[] nextArgs)
+											throws Throwable {
+										Object[] savedArgs = param.args;
+										Object savedThis = param.thisObject;
+										if (nextArgs != null) {
+											param.args = nextArgs;
+										}
+										if (thisObject != null || isStatic) {
+											param.thisObject = thisObject;
+										}
+										// A downstream proceed() restarts the
+										// chain fresh: a classic before above
+										// that set returnEarly must not mute
+										// the rest of the dispatch.
+										param.returnEarly = false;
+										try {
+											dispatchAt(nextIndex, snapshot, param, chainMax);
+										} finally {
+											if (nextArgs != null) {
+												param.args = savedArgs;
+											}
+											param.thisObject = savedThis;
+										}
+										if (param.hasThrowable()) {
+											throw param.getThrowable();
+										}
+										return param.getResult();
+									}
+								});
 				try {
-					((XC_MethodHook) callbacksSnapshot[afterIdx]).afterHookedMethod(param);
+					Object result = mh.interceptModern(chain);
+					param.setResult(result);
 				} catch (Throwable t) {
-					XposedBridge.log(t);
-					if (lastThrowable == null) {
-						param.setResult(lastResult);
+					io.github.libxposed.api.ExceptionMode mode =
+							io.github.libxposed.api.ExceptionMode.DEFAULT;
+					try {
+						mode = mh.getExceptionMode();
+						if (mode == null) mode = io.github.libxposed.api.ExceptionMode.DEFAULT;
+					} catch (Throwable ignored) {
+					}
+					if ((mode == io.github.libxposed.api.ExceptionMode.DEFAULT
+							|| mode == io.github.libxposed.api.ExceptionMode.PROTECTIVE)
+							&& !chain.proceeded) {
+						XposedBridge.log("Protected hooker threw, continuing chain: " + t);
+						dispatchAt(nextIndex, snapshot, param, chainMax);
 					} else {
-						param.setThrowable(lastThrowable);
+						// PASSTHROUGH (or post-proceed protective):
+						// record as the call outcome instead of unwinding —
+						// outer classic hooks still run their afterHookedMethod,
+						// outer modern hooks still observe it via
+						// proceed()'s hasThrowable check.
+						param.setThrowable(t);
 					}
 				}
+				return;
 			}
+			XC_MethodHook hook = (XC_MethodHook) cb;
+			try {
+				hook.beforeHookedMethod(param);
+			} catch (Throwable t) {
+				XposedBridge.log(t);
+				param.setResult(null);
+				param.returnEarly = false;
+			}
+			if (!param.returnEarly) {
+				dispatchAt(index + 1, snapshot, param, maxPriority);
+			}
+			Object lastResult = param.getResult();
+			Throwable lastThrowable = param.getThrowable();
+			try {
+				hook.afterHookedMethod(param);
+			} catch (Throwable t) {
+				XposedBridge.log(t);
+				if (lastThrowable == null) {
+					param.setResult(lastResult);
+				} else {
+					param.setThrowable(lastThrowable);
+				}
+			}
+		}
 
+		private void dispatchAt(int index, Object[] snapshot, MethodHookParam param)
+				throws Throwable {
+			dispatchAt(index, snapshot, param,
+					io.github.libxposed.api.XposedInterface.PRIORITY_HIGHEST);
+		}
+
+		/**
+		 * Entry for {@link XposedBridge#invokeWithMaxPriority}: same shared
+		 * dispatch, starting at the head of the chain with a priority cap.
+		 */
+	 Object invokeThrough(Member ignored, Object thisObject, Object[] args,
+				int maxPriority) throws Throwable {
+			MethodHookParam param = new MethodHookParam();
+			param.method = method;
+			param.thisObject = thisObject;
+			param.args = args != null ? args : new Object[0];
+			try {
+				dispatchAt(0, callbacks.getSnapshot(), param, maxPriority);
+			} catch (Throwable t) {
+				param.setThrowable(t);
+			}
 			if (param.hasThrowable()) {
 				throw param.getThrowable();
 			}
@@ -403,7 +611,18 @@ public final class XposedBridge {
 			}
 			try {
 				if (b instanceof Constructor) {
-					return ((Constructor<?>) b).newInstance(param.args);
+					// Constructor backups only serve newInstanceOrigin
+					// (thisObject == null). LSPlant 6.4 returns a Method
+					// backup body for <init> hooks, which initializes the
+					// existing thisObject via Method.invoke below.
+					if (param.thisObject == null) {
+						return ((Constructor<?>) b).newInstance(param.args);
+					}
+					XposedBridge.log("Constructor backup invoked with non-null"
+							+ " thisObject for " + method
+							+ " — refusing to create a second instance");
+					throw new IllegalStateException(
+							"Cannot invoke <init> backup on existing instance: " + method);
 				}
 				return ((Method) b).invoke(param.thisObject, param.args);
 			} catch (java.lang.reflect.InvocationTargetException e) {

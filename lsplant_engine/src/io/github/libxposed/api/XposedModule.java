@@ -3,15 +3,17 @@ package io.github.libxposed.api;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Member;
 
-import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import org.pixel.customparts.manager.lsplant.LsplantBridge;
 
 /**
- * Modern module base (API 101), empty default lifecycle.
+ * Modern module base (API 100/101), empty default lifecycle.
  * Hooking is routed into our LSPlant backend via the legacy bridge.
+ * Extends the host-capability surface, so a module instance doubles as
+ * the API-100 {@code XposedInterface base} for modules that keep one.
  */
-public abstract class XposedModule implements XposedModuleInterface {
+public abstract class XposedModule extends XposedInterfaceWrapper
+        implements XposedInterface, XposedModuleInterface {
 
     private android.content.Context hostContext;
     private String hostModulePackage;
@@ -19,13 +21,28 @@ public abstract class XposedModule implements XposedModuleInterface {
     public XposedModule() {
     }
 
+    /**
+     * API 100 constructor: the host passes its own interface impl plus the
+     * loaded-param. Behavior is identical to the no-arg constructor — this
+     * module IS the interface implementation (engine-backed); the
+     * {@code base} reference is accepted for signature compatibility only.
+     * The constructor itself never fires callbacks — the host still calls
+     * {@code onModuleLoaded} explicitly afterwards.
+     */
+    public XposedModule(XposedInterface base,
+            XposedModuleInterface.ModuleLoadedParam param) {
+    }
+
     /** Called by the host before any callback. */
     public void attachHost(android.content.Context context, String modulePackage) {
+        android.content.Context appCtx = null;
         try {
-            this.hostContext = context.getApplicationContext();
+            if (context != null) appCtx = context.getApplicationContext();
         } catch (Throwable ignored) {
-            this.hostContext = context;
         }
+        // In phase 1 (pre-Application) getApplicationContext() returns null
+        // instead of throwing — keep the valid ContextImpl, never null it.
+        this.hostContext = appCtx != null ? appCtx : context;
         this.hostModulePackage = modulePackage;
     }
 
@@ -46,69 +63,45 @@ public abstract class XposedModule implements XposedModuleInterface {
             throws Throwable {
     }
 
+    @Override
     public XposedInterface.HookBuilder hook(Executable executable) {
-        final Member target = (Member) executable;
-        return new XposedInterface.HookBuilder() {
-            private volatile ExceptionMode mode = ExceptionMode.PASSTHROUGH;
+        return super.hook(executable);
+    }
 
-            @Override
-            public XposedInterface.HookHandle intercept(final XposedInterface.Hooker hooker) {
-                final XC_MethodHook cb = new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
-                        ChainImpl chain = new ChainImpl(target, param.thisObject,
-                                param.args == null ? new Object[0] : param.args.clone());
-                        // Modern semantics: the intercept return value IS the
-                        // result (around-style). chain.proceed() runs the
-                        // original and returns its value for observation;
-                        // exceptions (from either) propagate to the caller.
-                        Object result;
-                        try {
-                            result = hooker.intercept(chain);
-                        } catch (Throwable t) {
-                            param.setThrowable(t);
-                            return;
-                        }
-                        param.setResult(result);
-                    }
-                };
-                XposedBridge.hookMethod(target, cb);
-                return new XposedInterface.HookHandle() {
-                    @Override
-                    public void unhook() {
-                        XposedBridge.unhookMethod(target, cb);
-                    }
-                };
-            }
+    @Override
+    public XposedInterface.HookBuilder hook(Executable executable, int priority) {
+        return super.hook(executable, priority);
+    }
 
-            @Override
-            public XposedInterface.HookBuilder setExceptionMode(ExceptionMode m) {
-                if (m != null) mode = m; // passthrough is native behavior
-                return this;
-            }
-        };
+    @Override
+    public android.content.pm.ApplicationInfo getModuleApplicationInfo() {
+        if (hostContext == null) {
+            throw new IllegalStateException("Module has no host context yet");
+        }
+        return hostContext.getApplicationInfo();
     }
 
     /**
      * Remote preferences of the module app, readable from a target process.
-     * Best-effort chain: module package prefs cross-package → own prefs →
-     * empty read-only stub (never null, never throws).
+     * Backed by {@link org.pixel.customparts.manager.lsplant.RemotePrefs}
+     * (shared files under /data/pixelparts/rprefs): the module's own
+     * shared_prefs dir is unreadable from a target UID (SELinux), so a
+     * plain cross-package read would silently return defaults there.
+     * Both the module UI process and target processes see the same values.
+     * Never returns null.
      */
     public android.content.SharedPreferences getRemotePreferences(String name) {
-        if (hostContext != null && hostModulePackage != null) {
-            try {
-                android.content.Context modCtx = hostContext.createPackageContext(
-                        hostModulePackage,
-                        android.content.Context.CONTEXT_IGNORE_SECURITY);
-                return modCtx.getSharedPreferences(name,
-                        android.content.Context.MODE_PRIVATE);
-            } catch (Throwable ignored) {
+        try {
+            if (hostModulePackage != null) {
+                return org.pixel.customparts.manager.lsplant.RemotePrefs
+                        .forModule(hostContext, hostModulePackage, name);
             }
+        } catch (Throwable ignored) {
         }
         if (hostContext != null) {
             try {
-                return hostContext.getSharedPreferences(name,
-                        android.content.Context.MODE_PRIVATE);
+                return org.pixel.customparts.manager.lsplant.RemotePrefs
+                        .forModule(hostContext, hostContext.getPackageName(), name);
             } catch (Throwable ignored) {
             }
         }
@@ -168,18 +161,26 @@ public abstract class XposedModule implements XposedModuleInterface {
                 message + "\n" + android.util.Log.getStackTraceString(throwable));
     }
 
-    /** Adapts modern {@link XposedInterface.Chain} to a backup call. */
-    static final class ChainImpl implements XposedInterface.Chain {
+    /**
+     * Adapts modern {@link XposedInterface.Chain} to the shared recursive
+     * dispatcher: {@code proceed()} continues at the next hook (or the
+     * original), it never calls the backup directly — JAR, legacy and
+     * modern hooks compose on one method (closes H6c).
+     */
+    public static final class ChainImpl implements XposedInterface.Chain {
         final Member target;
         final Object thisObject;
         final Object[] args;
-        boolean proceeded = false;
+        final XposedBridge.HookNext next;
+        public boolean proceeded = false;
         Object proceedResult = null;
 
-        ChainImpl(Member target, Object thisObject, Object[] args) {
+        public ChainImpl(Member target, Object thisObject, Object[] args,
+                XposedBridge.HookNext next) {
             this.target = target;
             this.thisObject = thisObject;
             this.args = args;
+            this.next = next;
         }
 
         @Override
@@ -188,8 +189,19 @@ public abstract class XposedModule implements XposedModuleInterface {
         }
 
         @Override
+        public Executable getExecutable() {
+            return (Executable) target;
+        }
+
+        /** Host convenience (not part of upstream Chain): raw backup key. */
+        public Member getMember() {
+            return target;
+        }
+
+        @Override
         public java.util.List<Object> getArgs() {
-            return java.util.Arrays.asList(args);
+            return java.util.Collections.unmodifiableList(
+                    java.util.Arrays.asList(args));
         }
 
         @Override
@@ -205,7 +217,19 @@ public abstract class XposedModule implements XposedModuleInterface {
         @Override
         public Object proceed(Object[] callArgs) throws Throwable {
             proceeded = true;
-            proceedResult = LsplantBridge.invokeBackup(target, thisObject, callArgs);
+            proceedResult = next.proceed(callArgs);
+            return proceedResult;
+        }
+
+        @Override
+        public Object proceedWith(Object thisObject) throws Throwable {
+            return proceedWith(thisObject, args);
+        }
+
+        @Override
+        public Object proceedWith(Object thisObject, Object[] callArgs) throws Throwable {
+            proceeded = true;
+            proceedResult = next.proceedWith(thisObject, callArgs);
             return proceedResult;
         }
     }

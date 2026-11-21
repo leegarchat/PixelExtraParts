@@ -58,10 +58,12 @@ public class XposedModuleHost {
     static final class LoadedParamImpl implements XposedModuleInterface.ModuleLoadedParam {
         private final ClassLoader cl;
         private final String processName;
+        private final boolean systemServer;
 
-        LoadedParamImpl(ClassLoader cl, String processName) {
+        LoadedParamImpl(ClassLoader cl, String processName, boolean systemServer) {
             this.cl = cl;
             this.processName = processName;
+            this.systemServer = systemServer;
         }
 
         @Override
@@ -72,6 +74,11 @@ public class XposedModuleHost {
         @Override
         public String getProcessName() {
             return processName;
+        }
+
+        @Override
+        public boolean isSystemServer() {
+            return systemServer;
         }
     }
 
@@ -154,17 +161,163 @@ public class XposedModuleHost {
     /** Settings list of manager-registered module APK paths (comma-separated). */
     static final String MODULE_LIST_KEY = "pixelparts_xposed_modules";
 
+    /**
+     * Manager-published module snapshot (H9): precomputed registry, so
+     * untrusted target processes never call
+     * {@code pm.getPackageArchiveInfo} / {@code getApplicationInfo(own,
+     * GET_META_DATA)} (Package Visibility would return empty sets and the
+     * module would silently never dispatch). Written by the manager
+     * (system_app, QUERY_ALL_PACKAGES) at boot / install / scope change:
+     * {@code [{"pkg","apk","type":"modern"|"legacy","scopes":[...]}, ...]}.
+     * Entries carry the manager-resolved default scopes
+     * (scope.list + manifest xposedscope); per-user scope_mode/custom
+     * overrides in Settings.Global still layer on top.
+     */
+    static final String REGISTRY_KEY = "pixelparts_xposed_registry";
+
+    /** Last exact APK-target set synced by the manager (CSV, for diff cleanup). */
+    static final String SYNCED_APK_TARGETS_KEY = "pixelparts_xposed_synced_apk_targets";
+
+    /** One parsed registry row. */
+    static final class RegistryEntry {
+        String pkg = "";
+        String apk = "";
+        String type = "modern";
+        final Set<String> scopes = new HashSet<>();
+    }
+
+    /** Parses the manager snapshot; empty list when absent/broken. */
+    static List<RegistryEntry> readManagerRegistry(Context context) {
+        List<RegistryEntry> out = new ArrayList<>();
+        String raw = null;
+        try {
+            raw = Settings.Global.getString(context.getContentResolver(), REGISTRY_KEY);
+        } catch (Throwable ignored) {
+        }
+        if (raw == null || raw.isEmpty()) return out;
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                RegistryEntry e = new RegistryEntry();
+                e.pkg = o.optString("pkg", "");
+                e.apk = o.optString("apk", "");
+                e.type = o.optString("type", "modern");
+                org.json.JSONArray sc = o.optJSONArray("scopes");
+                if (sc != null) {
+                    for (int j = 0; j < sc.length(); j++) {
+                        String s = sc.optString(j, "").trim();
+                        if (!s.isEmpty()) e.scopes.add(s);
+                    }
+                }
+                if (!e.pkg.isEmpty() && !e.apk.isEmpty()) out.add(e);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Bad module registry snapshot, ignoring", t);
+        }
+        return out;
+    }
+
+    /** Reads non-blank, non-comment lines from a zip entry (UTF-8). */
+    static List<String> readZipLines(String apkPath, String entryName) {
+        List<String> out = new ArrayList<>();
+        ZipFile zip = null;
+        BufferedReader br = null;
+        try {
+            zip = new ZipFile(apkPath);
+            ZipEntry e = zip.getEntry(entryName);
+            if (e == null) return out;
+            br = new BufferedReader(
+                    new InputStreamReader(zip.getInputStream(e), "UTF-8"));
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (!line.isEmpty() && !line.startsWith("#")) out.add(line);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (br != null) {
+                try {
+                    br.close();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (zip != null) {
+                try {
+                    zip.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Fills modern records from the manager snapshot (primary source). */
+    private static void scanManagerRegistry(Context context) {
+        for (RegistryEntry e : readManagerRegistry(context)) {
+            if (!"modern".equals(e.type)) continue;
+            File apk = new File(e.apk);
+            if (!apk.getName().endsWith(".apk") || !apk.canRead()) continue;
+            boolean dup = false;
+            for (ModuleRecord m : modules.values()) {
+                if (e.apk.equals(m.apkPath)) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (dup) continue;
+            try {
+                List<String> names = readZipLines(e.apk, "META-INF/xposed/java_init.list");
+                if (names.isEmpty()) continue;
+                // Respect the host API ceiling like the zip scan does.
+                boolean tooNew = false;
+                for (String pl : readZipLines(e.apk, "META-INF/xposed/module.prop")) {
+                    if (pl.startsWith("minApiVersion=")) {
+                        try {
+                            if (Integer.parseInt(
+                                    pl.substring("minApiVersion=".length())) > HOST_API) {
+                                tooNew = true;
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+                if (tooNew) {
+                    Log.w(TAG, "Registry module " + e.pkg + " needs newer API — skipped");
+                    continue;
+                }
+                ModuleRecord rec = new ModuleRecord();
+                rec.id = moduleIdFor(apk);
+                rec.apkPath = apk.getAbsolutePath();
+                rec.pkgName = e.pkg;
+                rec.classNames.addAll(names);
+                rec.scopes.addAll(e.scopes);
+                modules.put(rec.id, rec);
+                Log.d(TAG, "Registry module: " + rec.id + " scopes=" + rec.scopes.size());
+            } catch (Throwable t) {
+                Log.w(TAG, "Registry module failed for " + e.apk, t);
+            }
+        }
+    }
+
     public static synchronized void ensureScanned(Context context) {
         // TEMPORARY: APK modules disabled via ApkModulesGate (code kept).
         // Return without marking scanned so re-enabling takes effect live.
         if (!ApkModulesGate.isEnabled(context)) return;
         if (scanned) return;
         scanned = true;
+        // H9: manager-published snapshot first (no PackageManager calls in
+        // untrusted processes); stale zip paths fall back to local scans.
+        scanManagerRegistry(context);
         scanDir(new File("/system_ext/etc/pixelparts/addons"));
         scanDir(new File("/data/pixelparts/addons"));
         scanRegisteredList(context);
         Log.d(TAG, "Module scan complete: " + modules.size() + " modern module(s).");
-        syncSystemFlag(context);
+        // NOTE: syncSystemFlag intentionally NOT called here. Untrusted
+        // processes cannot write Settings.Global (SecurityException), and
+        // the system_server branch is unsupported until systemMain is
+        // woven — the manager (system_app) owns this flag (writes 0).
     }
 
     /**
@@ -232,7 +385,7 @@ public class XposedModuleHost {
             ZipEntry init = zip.getEntry("META-INF/xposed/java_init.list");
             if (init == null) return; // not a modern module (legacy path ignores APKs)
             ModuleRecord rec = new ModuleRecord();
-            rec.id = apk.getName().replaceAll("\\.apk$", "");
+            rec.id = moduleIdFor(apk);
             rec.apkPath = apk.getAbsolutePath();
             BufferedReader br = null;
             try {
@@ -305,8 +458,19 @@ public class XposedModuleHost {
                 }
             }
             if (modules.containsKey(rec.id)) {
-                Log.w(TAG, "Duplicate module id " + rec.id + " — overwriting "
+                // H9/B1: registry snapshot (scanManagerRegistry) runs before
+                // the zip fallbacks — never overwrite its pkgName/scopes
+                // (incl. manifest xposedscope) with a bare re-scan.
+                Log.d(TAG, "Duplicate module id " + rec.id + " — keeping "
                         + modules.get(rec.id).apkPath);
+                return;
+            }
+            for (ModuleRecord m : modules.values()) {
+                if (rec.apkPath.equals(m.apkPath)) {
+                    Log.d(TAG, "Duplicate module path " + rec.apkPath + " — keeping "
+                            + m.id);
+                    return;
+                }
             }
             modules.put(rec.id, rec);
             Log.d(TAG, "Indexed modern module: " + rec.id + " classes=" + rec.classNames.size()
@@ -345,22 +509,38 @@ public class XposedModuleHost {
     }
 
     private static synchronized void ensureLoaded(Context context, ModuleRecord rec,
-            String processName) {
+            String packageName, String processName, ClassLoader appClassLoader) {
         if (rec.loaded) return;
         rec.loaded = true;
-        String ownPkg = null;
-        try {
-            ownPkg = getOwnPackage(context, rec.apkPath);
-        } catch (Throwable ignored) {
+        // H9/B1: registry snapshot fills pkgName — PackageManager only
+        // as a last resort (no visibility in untrusted processes).
+        String ownPkg = rec.pkgName;
+        if (ownPkg == null || ownPkg.isEmpty()) {
+            try {
+                ownPkg = getOwnPackage(context, rec.apkPath);
+            } catch (Throwable ignored) {
+            }
         }
         try {
             File odexDir = context.getDir("xposed_modules", Context.MODE_PRIVATE);
+            // Module native libs (e.g. DexKit's libdexkit.so) live extracted
+            // next to base.apk (<dir>/lib/<arch>/); derive the dir from the
+            // APK path (no package visibility needed) so System.loadLibrary
+            // from module code resolves.
+            String libPath = nativeLibDirFor(rec.apkPath, odexDir);
+            // PR2a: filtered parent (ModuleApiClassLoader) — the target
+            // app's loader is never a parent (H5); app classes reach module
+            // code only via the callback params' class loaders.
             DexClassLoader loader = new DexClassLoader(rec.apkPath,
-                    odexDir.getAbsolutePath(), null, XposedModuleHost.class.getClassLoader());
+                    odexDir.getAbsolutePath(), libPath,
+                    ModuleApiClassLoader.getInstance());
+            XposedModuleInterface.ModuleLoadedParam mp =
+                    new LoadedParamImpl(loader, processName,
+                            SYSTEM_PACKAGE.equals(packageName));
             for (String name : rec.classNames) {
                 try {
                     Class<?> clazz = Class.forName(name, false, loader);
-                    Object o = clazz.getDeclaredConstructor().newInstance();
+                    Object o = instantiateModule(clazz, mp, loader, processName);
                     if (o instanceof XposedModuleInterface) {
                         if (o instanceof io.github.libxposed.api.XposedModule) {
                             try {
@@ -377,8 +557,6 @@ public class XposedModuleHost {
                     Log.e(TAG, "Failed to instantiate " + name + " from " + rec.id, t);
                 }
             }
-            XposedModuleInterface.ModuleLoadedParam mp =
-                    new LoadedParamImpl(loader, processName);
             for (XposedModuleInterface inst : rec.instances) {
                 try {
                     inst.onModuleLoaded(mp);
@@ -390,6 +568,241 @@ public class XposedModuleHost {
         } catch (Throwable t) {
             Log.e(TAG, "Failed to load module " + rec.id, t);
         }
+    }
+
+    /**
+     * Instantiates a module entry class. API 101 (no-arg) first; on
+     * {@code NoSuchMethodException} falls back to the API-100
+     * {@code (XposedInterface, ModuleLoadedParam)} constructor with a
+     * host-side base impl. The ctor never fires callbacks — the host
+     * still calls {@code onModuleLoaded} explicitly afterwards.
+     */
+    private static Object instantiateModule(Class<?> clazz,
+            XposedModuleInterface.ModuleLoadedParam mp, ClassLoader loader,
+            String processName) throws Throwable {
+        try {
+            return clazz.getDeclaredConstructor().newInstance();
+        } catch (NoSuchMethodException e) {
+            io.github.libxposed.api.XposedInterface base =
+                    new io.github.libxposed.api.XposedInterfaceWrapper();
+            return clazz.getDeclaredConstructor(
+                    io.github.libxposed.api.XposedInterface.class,
+                    XposedModuleInterface.ModuleLoadedParam.class)
+                    .newInstance(base, mp);
+        }
+    }
+
+    /**
+     * Native library dir for an installed module APK, derived from the APK
+     * path itself ({@code <dir>/base.apk} → {@code <dir>/lib/<arch>/}).
+     * Returns null when nothing usable exists (pure-Java modules).
+     */
+    static String nativeLibDirFor(String apkPath) {
+        return nativeLibDirFor(apkPath, null);
+    }
+
+    /**
+     * Native library search path for a module APK, 3-step cascade (H8):
+     * 1. installed {@code lib/<arch>/} dir (populated installer style);
+     * 2. direct-from-APK {@code apkPath!/lib/<abi>} when the bundled
+     *    {@code .so} are STORED (uncompressed — the extractNativeLibs=false
+     *    standard, incl. DexKit): ART maps them straight out of the APK,
+     *    no writable-dir copy, no SELinux W^X on {@code app_data_file};
+     * 3. {@link #extractNativeLibs} fallback for DEFLATED {@code .so}.
+     * Returns null when the module ships no native libs at all.
+     */
+    static String nativeLibDirFor(String apkPath, File odexDir) {
+        String installed = installedLibDirFor(apkPath);
+        if (installed != null) return installed;
+        String direct = uncompressedApkLibDirFor(apkPath);
+        if (direct != null) return direct;
+        return extractNativeLibs(apkPath, odexDir);
+    }
+
+    /**
+     * Step 2 of the cascade: returns {@code apkPath!/lib/<abi>} when the
+     * APK bundles STORED (uncompressed, page-aligned) native libs for a
+     * supported ABI. {@code DexClassLoader} hands this path to ART, which
+     * mmaps the {@code .so} directly from the APK — fully bypassing the
+     * W^X ban on executing files from writable app-data dirs.
+     */
+    static String uncompressedApkLibDirFor(String apkPath) {
+        if (apkPath == null) return null;
+        java.util.zip.ZipFile zip = null;
+        try {
+            zip = new java.util.zip.ZipFile(apkPath);
+            String[] abis = candidateAbis();
+            for (String abi : abis) {
+                String prefix = "lib/" + abi + "/";
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> entries =
+                        zip.entries();
+                while (entries.hasMoreElements()) {
+                    java.util.zip.ZipEntry e = entries.nextElement();
+                    String n = e.getName();
+                    if (!n.startsWith(prefix) || !n.endsWith(".so")) continue;
+                    if (e.getMethod() == java.util.zip.ZipEntry.STORED) {
+                        return apkPath + "!/lib/" + abi;
+                    }
+                    break; // this ABI present but compressed → fallback
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (zip != null) {
+                try {
+                    zip.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String installedLibDirFor(String apkPath) {
+        if (apkPath == null) return null;
+        try {
+            File apk = new File(apkPath);
+            File parent = apk.getParentFile();
+            if (parent == null) return null;
+            for (String abi : candidateAbis()) {
+                String arch = abi;
+                int dash = abi.indexOf('-');
+                // Installed layout uses the short arch (lib/arm64, lib/arm, …).
+                if (dash > 0 && (abi.startsWith("arm") || abi.startsWith("x86"))) {
+                    if (abi.startsWith("armeabi")) arch = "arm";
+                    else if (abi.startsWith("arm64")) arch = "arm64";
+                    else arch = abi.substring(0, dash);
+                }
+                File dir = new File(parent, "lib" + File.separator + arch);
+                if (isNonEmptyDir(dir)) return dir.getAbsolutePath();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static String[] candidateAbis() {
+        try {
+            String[] abis = android.os.Build.SUPPORTED_ABIS;
+            if (abis != null && abis.length > 0) return abis;
+        } catch (Throwable ignored) {
+        }
+        return new String[]{"arm64-v8a"};
+    }
+
+    private static boolean isNonEmptyDir(File dir) {
+        try {
+            if (dir != null && dir.isDirectory()) {
+                String[] kids = dir.list();
+                if (kids != null && kids.length > 0) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** Stable per-APK id (parent dir + file name — plain base.apk collides). */
+    static String moduleIdFor(File apk) {
+        String name = apk.getName().replaceAll("\\.apk$", "");
+        try {
+            File parent = apk.getParentFile();
+            if (parent != null && !parent.getName().isEmpty()) {
+                return parent.getName() + "-" + name;
+            }
+        } catch (Throwable ignored) {
+        }
+        return name;
+    }
+
+    /**
+     * Extracts bundled {@code lib/<abi>/*.so} from the module APK into
+     * {@code <odexDir>/lib-<id>/} (writable + executable by the host UID).
+     * Skips work when the target dir already holds .so files.
+     */
+    private static String extractNativeLibs(String apkPath, File odexDir) {
+        if (apkPath == null || odexDir == null) return null;
+        File outDir = null;
+        try {
+            outDir = new File(odexDir, "lib-"
+                    + moduleIdFor(new File(apkPath)).replaceAll("[^A-Za-z0-9_.-]", "_"));
+            if (isNonEmptyDir(outDir)) return outDir.getAbsolutePath();
+            outDir.mkdirs();
+            if (!outDir.isDirectory()) return null;
+            java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apkPath);
+            try {
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> entries =
+                        zip.entries();
+                String[] abis = candidateAbis();
+                int count = 0;
+                while (entries.hasMoreElements()) {
+                    java.util.zip.ZipEntry e = entries.nextElement();
+                    String n = e.getName();
+                    if (e.isDirectory() || !n.endsWith(".so")) continue;
+                    boolean wanted = false;
+                    for (String abi : abis) {
+                        if (n.startsWith("lib/" + abi + "/")) {
+                            wanted = true;
+                            break;
+                        }
+                    }
+                    if (!wanted) continue;
+                    String base = n.substring(n.lastIndexOf('/') + 1);
+                    File out = new File(outDir, base);
+                    if (out.exists() && out.length() == e.getSize()) {
+                        count++;
+                        continue;
+                    }
+                    java.io.InputStream in = null;
+                    java.io.FileOutputStream fos = null;
+                    try {
+                        in = zip.getInputStream(e);
+                        fos = new java.io.FileOutputStream(out);
+                        byte[] buf = new byte[65536];
+                        int r;
+                        while ((r = in.read(buf)) > 0) fos.write(buf, 0, r);
+                        fos.getFD().sync();
+                    } finally {
+                        if (fos != null) {
+                            try {
+                                fos.close();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (in != null) {
+                            try {
+                                in.close();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                    out.setReadable(true, false);
+                    out.setExecutable(true, false);
+                    count++;
+                }
+                if (count > 0) {
+                    Log.d(TAG, "Extracted " + count + " native lib(s) for " + apkPath);
+                    return outDir.getAbsolutePath();
+                }
+            } finally {
+                try {
+                    zip.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Native lib extract failed for " + apkPath, t);
+        }
+        return null;
+    }
+
+    /** Real process name; falls back to the package when unavailable. */
+    static String currentProcessName(String fallback) {
+        try {
+            String proc = android.app.Application.getProcessName();
+            if (proc != null && !proc.isEmpty()) return proc;
+        } catch (Throwable ignored) {
+        }
+        return fallback;
     }
 
     private static Set<String> getEffectiveScopes(Context context, ModuleRecord rec) {
@@ -423,48 +836,74 @@ public class XposedModuleHost {
     }
 
     private static boolean targetsPackage(Set<String> scopes, String packageName) {
-        if (scopes.isEmpty()) return true; // wildcard
+        // H8: empty scope = nowhere (never a wildcard — matches legacy).
+        // Only an explicit "*" opts into every whitelisted process.
+        if (scopes.isEmpty()) return false;
         if (scopes.contains("*")) return true; // explicit wildcard
         if (scopes.contains(packageName)) return true;
         return false;
     }
 
-    /** Called from HookEntry for every injected app process. */
-    public static void dispatchPackage(Context context, ClassLoader appClassLoader,
+    /** Phase 1 (pre-Application): scan, load, onModuleLoaded + onPackageLoaded. */
+    public static void dispatchPackageEarly(Context context, ClassLoader appClassLoader,
             String packageName) {
         if (!ApkModulesGate.isEnabled(context)) return; // TEMPORARY kill-switch
         if (SYSTEM_PACKAGE.equals(packageName)) return;
         ensureScanned(context);
+        String processName = currentProcessName(packageName);
+        android.content.pm.ApplicationInfo ai = null;
+        try {
+            ai = context.getPackageManager().getApplicationInfo(packageName, 0);
+        } catch (Throwable ignored) {
+        }
         for (ModuleRecord rec : modules.values()) {
             if (!isModuleEnabled(context, rec)) continue;
             // Self-targeting: enabled module always sees its own package
             // (Vector parity — otherwise "activated" status never shows).
+            // H9: prefer the manager-resolved snapshot pkgName; the
+            // PackageManager fallback needs no visibility for archiveinfo.
             boolean self = false;
-            try {
-                String own = getOwnPackage(context, rec.apkPath);
-                self = packageName.equals(own);
-            } catch (Throwable ignored) {
+            String ownPkg = rec.pkgName;
+            if (ownPkg == null || ownPkg.isEmpty()) {
+                try {
+                    ownPkg = getOwnPackage(context, rec.apkPath);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (ownPkg != null) {
+                self = packageName.equals(ownPkg);
             }
             if (!self && !targetsPackage(getEffectiveScopes(context, rec), packageName)) {
                 continue;
             }
-            ensureLoaded(context, rec, packageName);
-            if (rec.instances.isEmpty()) continue;
-            android.content.pm.ApplicationInfo ai = null;
-            try {
-                ai = context.getPackageManager().getApplicationInfo(packageName, 0);
-            } catch (Throwable ignored) {
+            if (self) {
+                // Own process: mirror the module's private prefs into the
+                // shared store so targets (and status checks) see them.
+                // Runs even when instantiation below fails.
+                try {
+                    PrefsMirror.syncIfSelf(context, packageName, ownPkg);
+                } catch (Throwable ignored) {
+                }
             }
+            ensureLoaded(context, rec, packageName, processName, appClassLoader);
+            if (rec.instances.isEmpty()) continue;
             XposedModuleInterface.PackageLoadedParam lp =
                     new PkgLoadedParamImpl(packageName, appClassLoader, true);
-            XposedModuleInterface.PackageReadyParam rp =
-                    new PkgReadyParamImpl(packageName, appClassLoader, true, ai);
             for (XposedModuleInterface inst : rec.instances) {
                 try {
                     inst.onPackageLoaded(lp);
                 } catch (Throwable t) {
                     Log.e(TAG, "onPackageLoaded failed for " + rec.id, t);
                 }
+            }
+            // onPackageReady fires here too (same early dispatch), NOT in
+            // phase 2: Vector/LSPosed parity. Modules that defeat
+            // provider-attach guards (e.g. bank patchers) must have their
+            // hooks installed BEFORE installContentProviders — a post-
+            // provider onPackageReady would arrive after the app is dead.
+            XposedModuleInterface.PackageReadyParam rp =
+                    new PkgReadyParamImpl(packageName, appClassLoader, true, ai);
+            for (XposedModuleInterface inst : rec.instances) {
                 try {
                     inst.onPackageReady(rp);
                 } catch (Throwable t) {
@@ -474,6 +913,202 @@ public class XposedModuleHost {
         }
     }
 
+    /**
+     * Phase 2 (post-Application, pre-onCreate): module service bind.
+     *
+     * <p>Modern modules declare {@code XposedProvider} in their manifest.
+     * On LSPosed, system_server calls its {@code call("SendBinder", ...)}
+     * to hand the module an {@code IXposedService} Binder, which fires the
+     * module's {@code OnServiceListener} (the "module activated" status).
+     * Our host has no system_server side, so the self-process replays this
+     * handshake locally in phase 2 (providers are installed by now).
+     * No-op for non-self packages.
+     */
+    public static void dispatchPackageLate(Context context, ClassLoader appClassLoader,
+            String packageName) {
+        if (!ApkModulesGate.isEnabled(context)) return;
+        if (SYSTEM_PACKAGE.equals(packageName)) return;
+        ensureScanned(context);
+        for (ModuleRecord rec : modules.values()) {
+            if (!isModuleEnabled(context, rec)) continue;
+            // H9/B1: registry pkgName first; PackageManager fallback only
+            // when the snapshot missed this record.
+            String own = rec.pkgName;
+            if (own == null || own.isEmpty()) {
+                try {
+                    own = getOwnPackage(context, rec.apkPath);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (own == null || own.isEmpty() || !packageName.equals(own)) continue;
+            try {
+                notifyModuleServiceBind(context, appClassLoader, own);
+            } catch (Throwable t) {
+                Log.w(TAG, "notifyModuleServiceBind failed for " + rec.id, t);
+            }
+        }
+    }
+
+    /**
+     * Replays LSPosed's system_server → XposedProvider "SendBinder"
+     * handshake inside the module's own process: delivers a local
+     * {@code Binder} via {@code ContentResolver.call("content://<pkg>.XposedService",
+     * "SendBinder", ...)}. The provider then fires the module's service
+     * listener ("module activated").
+     *
+     * <p>R8 reality (verified against bundled provider bytecode): modern
+     * modules do NOT ship {@code IXposedService} (R8 strips it, keeping only
+     * the DESCRIPTOR string + {@code queryLocalInterface}), so no in-process
+     * proxy can be built. Instead we send a plain {@code Binder} whose
+     * {@code queryLocalInterface} returns {@code null} — exactly what a
+     * cross-process LSPosed/Vector bind looks like — forcing the provider
+     * onto its R8-safe {@code Stub$Proxy → transact()} path. Service calls
+     * arriving later are answered in {@code onTransact} (codes verified
+     * against the module's own proxy: 2 = int getter, 3 = String getter).
+     */
+    private static void notifyModuleServiceBind(Context context, ClassLoader appCl,
+            String ownPkg) {
+        java.util.List<String> scopes = new java.util.ArrayList<>();
+        try {
+            for (ModuleRecord rec : modules.values()) {
+                String idPkg = rec.pkgName;
+                if ((idPkg == null || idPkg.isEmpty()) && rec.apkPath != null) {
+                    try {
+                        idPkg = getOwnPackage(context, rec.apkPath);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (ownPkg.equals(idPkg)) {
+                    scopes.addAll(getEffectiveScopes(context, rec));
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        final java.util.List<String> scopeList = scopes;
+        final String descriptor = "io.github.libxposed.service.IXposedService";
+        android.os.Binder binder = new android.os.Binder() {
+            @Override
+            public android.os.IInterface queryLocalInterface(String desc) {
+                // Null = "came over IPC" → provider takes the Stub$Proxy
+                // transact path instead of a (here unbuildable) local proxy.
+                return null;
+            }
+
+            @Override
+            protected boolean onTransact(int code, android.os.Parcel data,
+                    android.os.Parcel reply, int flags) throws android.os.RemoteException {
+                if (code == INTERFACE_TRANSACTION) {
+                    reply.writeString(descriptor);
+                    return true;
+                }
+                try {
+                    data.enforceInterface(descriptor);
+                } catch (Throwable t) {
+                    return super.onTransact(code, data, reply, flags);
+                }
+                Log.d(TAG, "IXposedService.onTransact pkg=" + ownPkg + " code=" + code);
+                try {
+                    switch (code) {
+                        case 2: // getAPIVersion ()I — verified in module proxy
+                            reply.writeNoException();
+                            reply.writeInt(HOST_API);
+                            return true;
+                        case 3: // getFrameworkName ()String — verified in module proxy
+                            reply.writeNoException();
+                            reply.writeString("PixelParts");
+                            return true;
+                        case 4: // getFrameworkVersion
+                            reply.writeNoException();
+                            reply.writeString("1.0");
+                            return true;
+                        case 5: // getFrameworkVersionCode
+                            reply.writeNoException();
+                            reply.writeLong((long) HOST_API);
+                            return true;
+                        case 6: // getFrameworkPrivilege (0 = root)
+                            reply.writeNoException();
+                            reply.writeInt(0);
+                            return true;
+                        case 7: // getScope (module's registry scopes)
+                        case 11: // getScope (verified in module proxy:
+                            // no-arg transact returning createStringArrayList;
+                            // the module's status check reads it on start)
+                            reply.writeNoException();
+                            reply.writeStringList(scopeList);
+                            return true;
+                        case 21: // requestRemotePreferences(group) -> Bundle{map}.
+                            // Decoded from the module-bundled proxy: writes the
+                            // group name, transacts 21, then readException(),
+                            // readInt() flag, Bundle.CREATOR.createFromParcel(),
+                            // getSerializable("map"). A missing/empty reply makes
+                            // the module throw RemoteException("Framework returns
+                            // null") and crash its own UI onStart — so always
+                            // answer with a (possibly empty) map bundle.
+                            String reqGroup = null;
+                            try {
+                                reqGroup = data.readString();
+                            } catch (Throwable ignored) {
+                            }
+                            android.os.Bundle prefBundle = new android.os.Bundle();
+                            try {
+                                android.content.SharedPreferences rp =
+                                        org.pixel.customparts.manager.lsplant.RemotePrefs
+                                                .forModule(ownPkg, reqGroup);
+                                java.util.Map<String, ?> all =
+                                        rp != null ? rp.getAll() : null;
+                                java.util.HashMap<String, Object> map =
+                                        new java.util.HashMap<>();
+                                if (all != null) {
+                                    for (java.util.Map.Entry<String, ?> e : all.entrySet()) {
+                                        Object v = e.getValue();
+                                        if (v instanceof java.util.Set) {
+                                            v = new java.util.HashSet<>((java.util.Set<?>) v);
+                                        }
+                                        map.put(e.getKey(), v);
+                                    }
+                                }
+                                prefBundle.putSerializable("map", map);
+                            } catch (Throwable t) {
+                                Log.w(TAG, "requestRemotePreferences failed for "
+                                        + ownPkg + "/" + reqGroup, t);
+                            }
+                            reply.writeNoException();
+                            reply.writeInt(1);
+                            prefBundle.writeToParcel(reply, 0);
+                            return true;
+                        default:
+                            Log.w(TAG, "IXposedService.onTransact: unhandled code "
+                                    + code + " for " + ownPkg);
+                            return super.onTransact(code, data, reply, flags);
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "IXposedService.onTransact failed for " + ownPkg, t);
+                    return false;
+                }
+            }
+        };
+        try {
+            android.os.Bundle extras = new android.os.Bundle();
+            extras.putBinder("binder", binder);
+            // NOTE: method name is "SendBinder" (capital S) — verified
+            // against the module-bundled XposedProvider.call bytecode.
+            android.os.Bundle res = context.getContentResolver().call(
+                    android.net.Uri.parse("content://" + ownPkg + ".XposedService"),
+                    "SendBinder", null, extras);
+            Log.d(TAG, "sendBinder delivered for " + ownPkg + " -> " + res);
+        } catch (Throwable t) {
+            Log.w(TAG, "sendBinder call failed for " + ownPkg, t);
+        }
+    }
+
+    /** Called from HookEntry for every injected app process. */
+    public static void dispatchPackage(Context context, ClassLoader appClassLoader,
+            String packageName) {
+        dispatchPackageEarly(context, appClassLoader, packageName);
+        dispatchPackageLate(context, appClassLoader, packageName);
+    }
+
     /** Called once in system_server when a system-scope module is installed. */
     public static void dispatchSystem(Context context, ClassLoader ssClassLoader) {
         if (!ApkModulesGate.isEnabled(context)) return; // TEMPORARY kill-switch
@@ -481,7 +1116,8 @@ public class XposedModuleHost {
         for (ModuleRecord rec : modules.values()) {
             if (!isModuleEnabled(context, rec)) continue;
             if (!rec.scopes.contains("system")) continue;
-            ensureLoaded(context, rec, SYSTEM_PACKAGE);
+            ensureLoaded(context, rec, SYSTEM_PACKAGE,
+                    currentProcessName(SYSTEM_PACKAGE), ssClassLoader);
             if (rec.instances.isEmpty()) continue;
             XposedModuleInterface.SystemServerStartingParam sp =
                     new SystemStartingParamImpl(ssClassLoader);
@@ -505,16 +1141,27 @@ public class XposedModuleHost {
         return false;
     }
 
-    /** Mirror system-module presence for the framework ss-inject gate. */
+    /**
+     * Manager-side only (system_app): mirrors system-module presence for
+     * the framework inject gate. Until {@code systemMain} is woven the
+     * system branch is unsupported, so the manager writes 0. NEVER called
+     * from injected (untrusted) processes — Settings.Global writes there
+     * fail with SecurityException and would gate system injection on an
+     * unreliable channel (H7).
+     */
+    @Deprecated
     public static void syncSystemFlag(Context context) {
         boolean has = false;
         try {
             has = hasSystemModules(context);
         } catch (Throwable ignored) {
         }
+        if (has) {
+            Log.w(TAG, "syncSystemFlag: system-scope module present, but system_server "
+                    + "injection is unsupported (systemMain not woven) — reporting 0");
+        }
         try {
-            Settings.Global.putInt(context.getContentResolver(), SYSTEM_MODULES_KEY,
-                    has ? 1 : 0);
+            Settings.Global.putInt(context.getContentResolver(), SYSTEM_MODULES_KEY, 0);
         } catch (Throwable ignored) {
         }
     }

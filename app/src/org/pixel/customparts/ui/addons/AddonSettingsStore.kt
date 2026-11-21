@@ -120,6 +120,14 @@ internal fun isSafeModeActive(context: Context): Boolean {
     } catch (_: Throwable) { false }
 }
 
+internal fun enterAddonSafeMode(context: Context) {
+    try {
+        Settings.Global.putInt(context.contentResolver, SAFE_MODE_SETTING, 1)
+    } catch (t: Throwable) {
+        Log.e(TAG, "Failed to enter safe mode", t)
+    }
+}
+
 internal fun exitAddonSafeMode(context: Context) {
     try {
         Settings.Global.putInt(context.contentResolver, SAFE_MODE_SETTING, 0)
@@ -158,7 +166,13 @@ internal fun readCustomTargets(context: Context, id: String): Set<String> {
 }
 
 internal fun writeCustomTargets(context: Context, id: String, targets: Set<String>) {
-    Settings.Global.putString(context.contentResolver, "${ADDON_PREFIX}${id}_packages", targets.joinToString(","))
+    // system_server ("android") is not a hookable target for either track:
+    // the framework never injects it and the hosts skip it explicitly.
+    // Drop it at write time so it can never linger from restores/edits.
+    // ("*" stays: explicit user wildcard, honored by targetsPackage.)
+    val cleaned = targets.map { it.trim() }
+        .filter { it.isNotEmpty() && it != "android" }.toSet()
+    Settings.Global.putString(context.contentResolver, "${ADDON_PREFIX}${id}_packages", cleaned.joinToString(","))
 }
 
 internal fun addToWhitelist(context: Context, pkg: String) {
@@ -167,6 +181,60 @@ internal fun addToWhitelist(context: Context, pkg: String) {
 
 internal fun removeFromWhitelist(context: Context, pkg: String) {
     Settings.Global.putInt(context.contentResolver, "${INJECT_PREFIX}${pkg}", 0)
+}
+
+/**
+ * Deletes a JAR-track inject key instead of storing an explicit `0` block.
+ * Used ONLY by the cross-namespace hygiene pass: an APK-only target must not
+ * leave a sticky `0` (explicit block, overrides even the builtin whitelist)
+ * in the JAR namespace — deletion falls back to "no key" (-1), i.e. the
+ * hardcoded builtin whitelist decides for system packages and "no inject"
+ * for the rest. Never use for user-initiated per-app blocks (those need
+ * the explicit `0` so exact-sync re-adds skip them).
+ */
+internal fun deleteFromWhitelist(context: Context, pkg: String) {
+    try {
+        context.contentResolver.delete(
+            Settings.Global.getUriFor("${INJECT_PREFIX}${pkg}"), null, null)
+    } catch (_: Throwable) {}
+}
+
+/** PR1: APK-track whitelist (separate namespace; dropped on Vector handoff). */
+internal const val INJECT_APK_PREFIX = "pixel_extra_parts_inject_apk_"
+
+/**
+ * PR2b (H9): manager snapshot + synced-set keys. Values MUST match
+ * XposedModuleHost.REGISTRY_KEY / SYNCED_APK_TARGETS_KEY (engine reads
+ * them); duplicated here because the app module compiles only
+ * ApkModulesGate/RemotePrefs from lsplant_engine, not the hosts.
+ */
+internal const val MODULE_REGISTRY_KEY = "pixelparts_xposed_registry"
+internal const val SYNCED_APK_TARGETS_KEY = "pixelparts_xposed_synced_apk_targets"
+
+/** PR2b-fixup: last exact-synced JAR-target set (CSV) for diff cleanup. */
+internal const val SYNCED_JAR_TARGETS_KEY = "pixelparts_xposed_synced_jar_targets"
+
+internal fun readSyncedJarTargets(context: Context): Set<String> {
+    return try {
+        Settings.Global.getString(context.contentResolver, SYNCED_JAR_TARGETS_KEY)
+            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+            ?: emptySet()
+    } catch (_: Throwable) { emptySet() }
+}
+
+internal fun writeSyncedJarTargets(context: Context, targets: Set<String>) {
+    try {
+        Settings.Global.putString(context.contentResolver, SYNCED_JAR_TARGETS_KEY,
+            targets.sorted().joinToString(","))
+    } catch (_: Throwable) {}
+}
+
+internal fun addToApkWhitelist(context: Context, pkg: String) {
+    Settings.Global.putInt(context.contentResolver, "${INJECT_APK_PREFIX}${pkg}", 1)
+}
+
+internal fun removeFromApkWhitelist(context: Context, pkg: String) {
+    Settings.Global.putInt(context.contentResolver, "${INJECT_APK_PREFIX}${pkg}", 0)
 }
 
 internal val BUILTIN_WHITELIST = setOf(
@@ -318,7 +386,7 @@ internal fun applyBinderActions(context: Context, actions: List<BinderActionDef>
     actions.forEach { action ->
         when (action.type) {
             "carrier_config" -> output += applyCarrierConfigOverride(context, action)
-            else -> output += "Unsupported binder action: ${action.type}"
+            else -> output += context.getString(R.string.addon_binder_unsupported, action.type)
         }
     }
     return output.filter { it.isNotBlank() }.joinToString("\n")
@@ -326,23 +394,24 @@ internal fun applyBinderActions(context: Context, actions: List<BinderActionDef>
 
 private fun applyCarrierConfigOverride(context: Context, action: BinderActionDef): String {
     val manager = context.getSystemService(CarrierConfigManager::class.java)
-        ?: return "CarrierConfigManager is not available"
+        ?: return context.getString(R.string.addon_carrier_no_manager)
     val subIds = resolveCarrierConfigSubIds(context, action)
-    if (subIds.isEmpty()) return "No subscription IDs resolved for carrier_config action"
+    if (subIds.isEmpty()) return context.getString(R.string.addon_carrier_no_subs)
     val bundle = if (action.clear) null else buildCarrierConfigBundle(action.values)
-    if (!action.clear && (bundle == null || bundle.isEmpty)) return "carrier_config action has no values"
+    if (!action.clear && (bundle == null || bundle.isEmpty)) return context.getString(R.string.addon_carrier_no_values)
     val results = mutableListOf<String>()
     subIds.forEach { subId ->
         try {
             manager.overrideConfig(subId, bundle)
             results += if (action.clear) {
-                "Cleared carrier config override for subId $subId"
+                context.getString(R.string.addon_carrier_cleared, subId)
             } else {
-                "Applied carrier config override for subId $subId (${action.values.size} values)"
+                context.getString(R.string.addon_carrier_applied, subId, action.values.size)
             }
         } catch (t: Throwable) {
             Log.e(TAG, "carrier_config override failed for subId $subId", t)
-            results += "carrier_config override failed for subId $subId: ${t.message ?: t.javaClass.simpleName}"
+            results += context.getString(R.string.addon_carrier_failed, subId,
+                t.message ?: t.javaClass.simpleName)
         }
     }
     return results.joinToString("\n")
