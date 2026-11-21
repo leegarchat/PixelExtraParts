@@ -82,40 +82,13 @@ public class XposedModuleHost {
         }
     }
 
-    static final class PkgLoadedParamImpl implements XposedModuleInterface.PackageLoadedParam {
-        private final String pkg;
-        private final ClassLoader cl;
-        private final boolean first;
+    static class PkgLoadedParamImpl implements XposedModuleInterface.PackageLoadedParam {
+        protected final String pkg;
+        protected final ClassLoader cl;
+        protected final boolean first;
+        protected final android.content.pm.ApplicationInfo appInfo;
 
-        PkgLoadedParamImpl(String pkg, ClassLoader cl, boolean first) {
-            this.pkg = pkg;
-            this.cl = cl;
-            this.first = first;
-        }
-
-        @Override
-        public String getPackageName() {
-            return pkg;
-        }
-
-        @Override
-        public ClassLoader getClassLoader() {
-            return cl;
-        }
-
-        @Override
-        public boolean isFirstPackage() {
-            return first;
-        }
-    }
-
-    static final class PkgReadyParamImpl implements XposedModuleInterface.PackageReadyParam {
-        private final String pkg;
-        private final ClassLoader cl;
-        private final boolean first;
-        private final android.content.pm.ApplicationInfo appInfo;
-
-        PkgReadyParamImpl(String pkg, ClassLoader cl, boolean first,
+        PkgLoadedParamImpl(String pkg, ClassLoader cl, boolean first,
                 android.content.pm.ApplicationInfo appInfo) {
             this.pkg = pkg;
             this.cl = cl;
@@ -129,8 +102,8 @@ public class XposedModuleHost {
         }
 
         @Override
-        public ClassLoader getClassLoader() {
-            return cl;
+        public android.content.pm.ApplicationInfo getApplicationInfo() {
+            return appInfo;
         }
 
         @Override
@@ -139,8 +112,32 @@ public class XposedModuleHost {
         }
 
         @Override
-        public android.content.pm.ApplicationInfo getApplicationInfo() {
-            return appInfo;
+        public ClassLoader getDefaultClassLoader() {
+            return cl;
+        }
+
+        @Override
+        public ClassLoader getClassLoader() {
+            return cl;
+        }
+    }
+
+    static final class PkgReadyParamImpl extends PkgLoadedParamImpl
+            implements XposedModuleInterface.PackageReadyParam {
+        PkgReadyParamImpl(String pkg, ClassLoader cl, boolean first,
+                android.content.pm.ApplicationInfo appInfo) {
+            super(pkg, cl, first, appInfo);
+        }
+
+        @Override
+        public android.app.AppComponentFactory getAppComponentFactory() {
+            // Staged: the host does not track the app's real factory yet;
+            // a default instance satisfies the NonNull contract.
+            try {
+                return new android.app.AppComponentFactory();
+            } catch (Throwable t) {
+                return null;
+            }
         }
     }
 
@@ -155,6 +152,58 @@ public class XposedModuleHost {
         @Override
         public ClassLoader getClassLoader() {
             return cl;
+        }
+    }
+
+    /**
+     * Module instances that called {@code XposedInterfaceWrapper.detach()}.
+     * The host drops them from all future lifecycle dispatches
+     * (onModuleLoaded/onPackageLoaded/onPackageReady/onSystemServerStarting);
+     * installed hooks are unaffected (unhook explicitly).
+     */
+    private static final java.util.Set<Object> detachedInstances =
+            java.util.Collections.newSetFromMap(
+                    new java.util.WeakHashMap<Object, Boolean>());
+
+    /**
+     * API-100 path creates a separate host-side wrapper per entry; map it
+     * back to the module instance so {@code detach()} on the wrapper drops
+     * the right instance.
+     */
+    private static final java.util.Map<Object, Object> wrapperToInstance =
+            new java.util.WeakHashMap<Object, Object>();
+
+    /**
+     * Marks a module wrapper/instance as detached (called from
+     * {@link io.github.libxposed.api.XposedInterfaceWrapper#detach}).
+     * Idempotent.
+     */
+    public static void noteDetached(Object key) {
+        if (key == null) return;
+        Object inst = key;
+        synchronized (wrapperToInstance) {
+            if (wrapperToInstance.containsKey(key)) {
+                inst = wrapperToInstance.get(key);
+            }
+        }
+        if (inst != null) {
+            synchronized (detachedInstances) {
+                detachedInstances.add(inst);
+            }
+        }
+    }
+
+    private static boolean isDetached(Object inst) {
+        if (inst == null) return false;
+        synchronized (detachedInstances) {
+            return detachedInstances.contains(inst);
+        }
+    }
+
+    private static void trackWrapper(Object wrapper, Object instance) {
+        if (wrapper == null || instance == null || wrapper == instance) return;
+        synchronized (wrapperToInstance) {
+            wrapperToInstance.put(wrapper, instance);
         }
     }
 
@@ -549,6 +598,19 @@ public class XposedModuleHost {
                             } catch (Throwable ignored) {
                             }
                         }
+                        // Upstream contract: the framework attaches each entry
+                        // wrapper. Ours is engine-backed; the attach call only
+                        // arms detach() bookkeeping, dispatch never delegates.
+                        if (o instanceof io.github.libxposed.api.XposedInterfaceWrapper) {
+                            final Object inst = o;
+                            try {
+                                ((io.github.libxposed.api.XposedInterfaceWrapper) o)
+                                        .attachFramework(
+                                                (io.github.libxposed.api.XposedInterfaceWrapper) o,
+                                                () -> noteDetached(inst));
+                            } catch (Throwable ignored) {
+                            }
+                        }
                         rec.instances.add((XposedModuleInterface) o);
                     } else {
                         Log.w(TAG, "Module class " + name + " is not an XposedModuleInterface");
@@ -558,6 +620,7 @@ public class XposedModuleHost {
                 }
             }
             for (XposedModuleInterface inst : rec.instances) {
+                if (isDetached(inst)) continue;
                 try {
                     inst.onModuleLoaded(mp);
                 } catch (Throwable t) {
@@ -585,10 +648,22 @@ public class XposedModuleHost {
         } catch (NoSuchMethodException e) {
             io.github.libxposed.api.XposedInterface base =
                     new io.github.libxposed.api.XposedInterfaceWrapper();
-            return clazz.getDeclaredConstructor(
+            Object created = clazz.getDeclaredConstructor(
                     io.github.libxposed.api.XposedInterface.class,
                     XposedModuleInterface.ModuleLoadedParam.class)
                     .newInstance(base, mp);
+            // Separate host-side wrapper: map it to the module instance so
+            // detach() on either drops the same entry, and arm the
+            // upstream attach contract (engine-backed, detach bookkeeping).
+            trackWrapper(base, created);
+            try {
+                ((io.github.libxposed.api.XposedInterfaceWrapper) base)
+                        .attachFramework(
+                                (io.github.libxposed.api.XposedInterface) base,
+                                () -> noteDetached(created));
+            } catch (Throwable ignored) {
+            }
+            return created;
         }
     }
 
@@ -888,8 +963,9 @@ public class XposedModuleHost {
             ensureLoaded(context, rec, packageName, processName, appClassLoader);
             if (rec.instances.isEmpty()) continue;
             XposedModuleInterface.PackageLoadedParam lp =
-                    new PkgLoadedParamImpl(packageName, appClassLoader, true);
+                    new PkgLoadedParamImpl(packageName, appClassLoader, true, ai);
             for (XposedModuleInterface inst : rec.instances) {
+                if (isDetached(inst)) continue;
                 try {
                     inst.onPackageLoaded(lp);
                 } catch (Throwable t) {
@@ -904,6 +980,7 @@ public class XposedModuleHost {
             XposedModuleInterface.PackageReadyParam rp =
                     new PkgReadyParamImpl(packageName, appClassLoader, true, ai);
             for (XposedModuleInterface inst : rec.instances) {
+                if (isDetached(inst)) continue;
                 try {
                     inst.onPackageReady(rp);
                 } catch (Throwable t) {
@@ -1016,15 +1093,15 @@ public class XposedModuleHost {
                             return true;
                         case 3: // getFrameworkName ()String — verified in module proxy
                             reply.writeNoException();
-                            reply.writeString("PixelParts");
+                            reply.writeString("PixelExtraParts");
                             return true;
                         case 4: // getFrameworkVersion
                             reply.writeNoException();
-                            reply.writeString("1.0");
+                            reply.writeString("2.0.0");
                             return true;
                         case 5: // getFrameworkVersionCode
                             reply.writeNoException();
-                            reply.writeLong((long) HOST_API);
+                            reply.writeLong(200L);
                             return true;
                         case 6: // getFrameworkPrivilege (0 = root)
                             reply.writeNoException();
@@ -1122,6 +1199,7 @@ public class XposedModuleHost {
             XposedModuleInterface.SystemServerStartingParam sp =
                     new SystemStartingParamImpl(ssClassLoader);
             for (XposedModuleInterface inst : rec.instances) {
+                if (isDetached(inst)) continue;
                 try {
                     inst.onSystemServerStarting(sp);
                 } catch (Throwable t) {

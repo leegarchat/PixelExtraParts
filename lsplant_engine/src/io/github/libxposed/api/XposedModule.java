@@ -78,6 +78,19 @@ public abstract class XposedModule extends XposedInterfaceWrapper
         if (hostContext == null) {
             throw new IllegalStateException("Module has no host context yet");
         }
+        // Upstream contract: the MODULE's own ApplicationInfo (modules
+        // compare it against PackageManager data to detect stale loads).
+        // The previous build returned the *target's* info, which made
+        // version checks always mismatch ("older build loaded, restart").
+        if (hostModulePackage != null) {
+            try {
+                android.content.pm.ApplicationInfo ai = hostContext.getPackageManager()
+                        .getApplicationInfo(hostModulePackage,
+                                android.content.pm.PackageManager.GET_META_DATA);
+                if (ai != null) return ai;
+            } catch (Throwable ignored) {
+            }
+        }
         return hostContext.getApplicationInfo();
     }
 

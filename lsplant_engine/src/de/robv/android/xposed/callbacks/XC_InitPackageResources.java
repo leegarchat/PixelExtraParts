@@ -1,15 +1,20 @@
 package de.robv.android.xposed.callbacks;
 
+import android.content.res.XResources;
+
+import de.robv.android.xposed.IXposedHookInitPackageResources;
+
 /**
- * LSPosed-style resource-hook carrier. Legacy modules (e.g.
+ * Resource-hook entry (LSPosed shape). Legacy modules (e.g.
  * PixelLauncherEnhanced) reference
  * {@code XC_InitPackageResources$InitPackageResourcesParam} as the
- * parameter type of
- * {@code IXposedHookInitPackageResources#handleInitPackageResources} —
- * the classic nested-in-interface param does NOT match their bytecode
- * (AbstractMethodError). This is the type they link against.
+ * parameter type of {@code IXposedHookInitPackageResources};
+ * implementing the interface here makes {@code instanceof} checks
+ * (and host auto-dispatch) see plain {@code XC_InitPackageResources}
+ * subclasses too.
  */
-public abstract class XC_InitPackageResources extends XCallback {
+public abstract class XC_InitPackageResources extends XCallback
+        implements IXposedHookInitPackageResources {
     public XC_InitPackageResources() {
         super();
     }
@@ -18,11 +23,19 @@ public abstract class XC_InitPackageResources extends XCallback {
         super(priority);
     }
 
-    protected void handleInitPackageResources(InitPackageResourcesParam resparam)
-            throws Throwable {
-    }
+    /**
+     * Wraps information about the resources being initialized.
+     */
+    public static final class InitPackageResourcesParam extends XCallback.Param {
+        public InitPackageResourcesParam(
+                de.robv.android.xposed.XposedBridge.CopyOnWriteSortedSet<XC_InitPackageResources> callbacks) {
+            super(callbacks);
+        }
 
-    public static class InitPackageResourcesParam extends XCallback.Param {
+        /**
+         * Host extension: lets the host build the param directly
+         * (the upstream callback-set constructor is framework-only).
+         */
         public InitPackageResourcesParam() {
             super();
         }
@@ -30,7 +43,13 @@ public abstract class XC_InitPackageResources extends XCallback {
         /** Package whose resources are being initialized. */
         public String packageName;
 
-        /** The target's Resources instance. */
-        public android.content.res.Resources res;
+        /** The target's resources (supports replacements). */
+        public XResources res;
+    }
+
+    @Override
+    protected void call(Param param) throws Throwable {
+        if (param instanceof InitPackageResourcesParam)
+            handleInitPackageResources((InitPackageResourcesParam) param);
     }
 }

@@ -2,6 +2,7 @@ package io.github.libxposed.api;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 import org.pixel.customparts.manager.lsplant.LsplantBridge;
@@ -13,6 +14,45 @@ import org.pixel.customparts.manager.lsplant.LsplantBridge;
  */
 public class XposedInterfaceWrapper implements XposedInterface {
 
+    private XposedInterface attachedBase;
+    private Runnable attachedDetachImpl;
+
+    /**
+     * Attaches the framework interface to the module (upstream API-102
+     * contract). Our engine is natively backed, so the base is kept only
+     * for compatibility; dispatch never routes through it.
+     *
+     * @throws IllegalStateException if already attached.
+     */
+    public final void attachFramework(XposedInterface base, Runnable detachImpl) {
+        if (attachedBase != null) {
+            throw new IllegalStateException("Framework already attached");
+        }
+        attachedBase = base;
+        attachedDetachImpl = detachImpl;
+    }
+
+    /**
+     * Stops subsequent lifecycle callbacks for the calling module entry.
+     * Idempotent. The host ({@code XposedModuleHost}) drops detached
+     * instances from all future dispatches; hooks already installed stay
+     * installed (unhook them explicitly if needed).
+     */
+    public final void detach() {
+        try {
+            org.pixel.customparts.manager.lsplant.XposedModuleHost
+                    .noteDetached(this);
+        } catch (Throwable ignored) {
+        }
+        Runnable impl = attachedDetachImpl;
+        if (impl != null) {
+            try {
+                impl.run();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     @Override
     public XposedInterface.HookBuilder hook(final Executable executable) {
         return hook(executable, PRIORITY_DEFAULT);
@@ -22,7 +62,11 @@ public class XposedInterfaceWrapper implements XposedInterface {
     public XposedInterface.HookBuilder hook(final Executable executable, final int priority) {
         final java.lang.reflect.Member target = (java.lang.reflect.Member) executable;
         return new XposedInterface.HookBuilder() {
-            private volatile ExceptionMode mode = ExceptionMode.DEFAULT;
+            // NOTE: this anonymous class implements XposedInterface.HookBuilder,
+            // so the NESTED XposedInterface.ExceptionMode shadows the package
+            // top-level one here — the top-level type is always spelled out.
+            private volatile io.github.libxposed.api.ExceptionMode mode =
+                    io.github.libxposed.api.ExceptionMode.DEFAULT;
             private volatile int prio = priority;
             private volatile String id = null;
 
@@ -37,7 +81,7 @@ public class XposedInterfaceWrapper implements XposedInterface {
                             }
 
                             @Override
-                            public ExceptionMode getExceptionMode() {
+                            public io.github.libxposed.api.ExceptionMode getExceptionMode() {
                                 return mode;
                             }
                         };
@@ -49,8 +93,17 @@ public class XposedInterfaceWrapper implements XposedInterface {
             }
 
             @Override
-            public XposedInterface.HookBuilder setExceptionMode(ExceptionMode m) {
+            public XposedInterface.HookBuilder setExceptionMode(
+                    io.github.libxposed.api.ExceptionMode m) {
                 if (m != null) mode = m;
+                return this;
+            }
+
+            @Override
+            public XposedInterface.HookBuilder setExceptionMode(
+                    XposedInterface.ExceptionMode m) {
+                // API-102 nested layout: same constant names, convert one-to-one.
+                if (m != null) mode = io.github.libxposed.api.ExceptionMode.valueOf(m.name());
                 return this;
             }
 
@@ -80,94 +133,184 @@ public class XposedInterfaceWrapper implements XposedInterface {
     }
 
     @Override
-    public Invoker getInvoker(Method method) {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public Invoker<?, Method> getInvoker(Method method) {
         final java.lang.reflect.Member target = method;
         return new Invoker() {
             private volatile Type type =
-                    new Type.Chain(Type.Chain.FULL.getMaxPriority());
+                    new Type.Chain(Type.Chain.FULL.maxPriority());
 
             @Override
-            public Invoker setType(Type t) {
+            public Invoker<?, Method> setType(Type t) {
                 if (t != null) type = t;
                 return this;
             }
 
             @Override
-            public Object invoke(Object thisObject, Object... args) throws Throwable {
-                if (type instanceof Type.Origin) {
-                    return LsplantBridge.invokeBackup(target, thisObject, args);
+            public Object invoke(Object thisObject, Object... args)
+                    throws InvocationTargetException, IllegalArgumentException,
+                    IllegalAccessException {
+                try {
+                    if (type instanceof Type.Origin) {
+                        return LsplantBridge.invokeBackup(target, thisObject, args);
+                    }
+                    int maxPriority = ((Type.Chain) type).maxPriority();
+                    return de.robv.android.xposed.XposedBridge.invokeWithMaxPriority(
+                            target, thisObject, args, maxPriority);
+                } catch (InvocationTargetException | IllegalArgumentException
+                        | IllegalAccessException e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new InvocationTargetException(t);
                 }
-                int maxPriority = ((Type.Chain) type).getMaxPriority();
-                return de.robv.android.xposed.XposedBridge.invokeWithMaxPriority(
-                        target, thisObject, args, maxPriority);
             }
 
             @Override
-            public Object invokeSpecial(Object thisObject, Object... args) throws Throwable {
+            public Object invokeSpecial(Object thisObject, Object... args)
+                    throws InvocationTargetException, IllegalArgumentException,
+                    IllegalAccessException {
                 // Approximation: the unhooked original body. True non-virtual
                 // dispatch would need a caller-sensitive MethodHandle; no
                 // in-scope module needs it (super-ctor path equivalent).
-                return LsplantBridge.invokeBackup(target, thisObject, args);
+                try {
+                    return LsplantBridge.invokeBackup(target, thisObject, args);
+                } catch (InvocationTargetException | IllegalArgumentException
+                        | IllegalAccessException e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new InvocationTargetException(t);
+                }
             }
         };
     }
 
     @Override
-    public <T> CtorInvoker getInvoker(Constructor<T> constructor) {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public <T> CtorInvoker<T> getInvoker(Constructor<T> constructor) {
         final java.lang.reflect.Member target = constructor;
-        return new CtorInvoker() {
-            private volatile Invoker.Type type =
-                    new Invoker.Type.Chain(Invoker.Type.Chain.FULL.getMaxPriority());
+        return new CtorInvoker<T>() {
+            private volatile Type type =
+                    new Type.Chain(Type.Chain.FULL.maxPriority());
 
             @Override
-            public CtorInvoker setType(Invoker.Type t) {
+            public CtorInvoker<T> setType(Type t) {
                 if (t != null) type = t;
                 return this;
             }
 
             @Override
-            public Object invoke(Object thisObject, Object... args) throws Throwable {
-                if (type instanceof Invoker.Type.Origin) {
-                    return LsplantBridge.invokeBackup(target, thisObject, args);
+            public Object invoke(Object thisObject, Object... args)
+                    throws InvocationTargetException, IllegalArgumentException,
+                    IllegalAccessException {
+                try {
+                    if (type instanceof Type.Origin) {
+                        return LsplantBridge.invokeBackup(target, thisObject, args);
+                    }
+                    int maxPriority = ((Type.Chain) type).maxPriority();
+                    return de.robv.android.xposed.XposedBridge.invokeWithMaxPriority(
+                            target, thisObject, args, maxPriority);
+                } catch (InvocationTargetException | IllegalArgumentException
+                        | IllegalAccessException e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new InvocationTargetException(t);
                 }
-                int maxPriority = ((Invoker.Type.Chain) type).getMaxPriority();
-                return de.robv.android.xposed.XposedBridge.invokeWithMaxPriority(
-                        target, thisObject, args, maxPriority);
             }
 
             @Override
-            public Object newInstance(Object... args) throws Throwable {
-                return LsplantBridge.invokeBackup(target, null, args);
+            @SuppressWarnings("unchecked")
+            public T newInstance(Object... args)
+                    throws InvocationTargetException, IllegalArgumentException,
+                    IllegalAccessException, InstantiationException {
+                try {
+                    return (T) LsplantBridge.invokeBackup(target, null, args);
+                } catch (InvocationTargetException | IllegalArgumentException
+                        | IllegalAccessException | InstantiationException e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new InvocationTargetException(t);
+                }
             }
 
             @Override
             public <U> U newInstanceSpecial(Class<U> subClass, Object... args)
-                    throws Throwable {
+                    throws InvocationTargetException, IllegalArgumentException,
+                    IllegalAccessException, InstantiationException {
                 throw new UnsupportedOperationException(
                         "newInstanceSpecial is not supported by this host");
+            }
+
+            @Override
+            public Object invokeSpecial(Object thisObject, Object... args)
+                    throws InvocationTargetException, IllegalArgumentException,
+                    IllegalAccessException {
+                try {
+                    return LsplantBridge.invokeBackup(target, thisObject, args);
+                } catch (InvocationTargetException | IllegalArgumentException
+                        | IllegalAccessException e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new InvocationTargetException(t);
+                }
             }
         };
     }
 
     @Override
     public XposedInterface.HookBuilder hookClassInitializer(Class<?> origin) {
-        throw new UnsupportedOperationException(
-                "hookClassInitializer (<clinit> hooks) is not supported by this host");
+        // Unsupported by this host (parity with the documented upstream
+        // semantics): report it as a hook failure at intercept() time, not
+        // at builder time, so `setId/setPriority` chains behave.
+        final Class<?> target = origin;
+        return new XposedInterface.HookBuilder() {
+            @Override
+            public XposedInterface.HookHandle intercept(XposedInterface.Hooker hooker) {
+                throw new io.github.libxposed.api.error.HookFailedError(
+                        "hookClassInitializer (<clinit> hooks) is not supported by this host: "
+                                + target);
+            }
+
+            @Override
+            public XposedInterface.HookBuilder setExceptionMode(
+                    io.github.libxposed.api.ExceptionMode mode) {
+                return this;
+            }
+
+            @Override
+            public XposedInterface.HookBuilder setExceptionMode(
+                    XposedInterface.ExceptionMode mode) {
+                return this;
+            }
+
+            @Override
+            public XposedInterface.HookBuilder setPriority(int priority) {
+                return this;
+            }
+
+            @Override
+            public XposedInterface.HookBuilder setId(String hookId) {
+                return this;
+            }
+        };
     }
 
     @Override
     public String getFrameworkName() {
-        return "PixelParts";
+        return "PixelExtraParts";
     }
 
     @Override
     public String getFrameworkVersion() {
-        return "1.0";
+        // Keep in sync with the app versionName (app/AndroidManifest.xml).
+        return "2.0.0";
     }
 
     @Override
     public long getFrameworkVersionCode() {
-        return 102L;
+        // Keep in sync with the app versionCode (app/AndroidManifest.xml).
+        // NOTE: this is the framework's own version, NOT the Xposed API
+        // level (see LIB_API / getApiVersion, which stays 102).
+        return 200L;
     }
 
     @Override
@@ -256,7 +399,7 @@ public class XposedInterfaceWrapper implements XposedInterface {
                 throw new IllegalStateException("Hook handle is no longer valid");
             }
             final de.robv.android.xposed.XposedBridge.ModernHook old = cb;
-            final ExceptionMode mode = old.getExceptionMode();
+            final io.github.libxposed.api.ExceptionMode mode = old.getExceptionMode();
             final String hookId = old.getHookId();
             final int prio;
             try {
@@ -274,7 +417,7 @@ public class XposedInterfaceWrapper implements XposedInterface {
                         }
 
                         @Override
-                        public ExceptionMode getExceptionMode() {
+                        public io.github.libxposed.api.ExceptionMode getExceptionMode() {
                             return mode;
                         }
                     };

@@ -7,6 +7,8 @@ import android.os.ParcelFileDescriptor;
 import java.io.FileNotFoundException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.List;
 
 /**
@@ -51,6 +53,22 @@ public interface XposedInterface {
         Object intercept(Chain chain) throws Throwable;
     }
 
+    /**
+     * Exception policy for a hook (API 102 layout: nested in
+     * {@code XposedInterface}, binary name
+     * {@code XposedInterface$ExceptionMode}).
+     *
+     * <p>Mirrors the top-level {@code io.github.libxposed.api.ExceptionMode}
+     * one-to-one (same constants, same semantics) — modules compiled against
+     * either layout link and run here. The host converts nested values to
+     * the top-level ones in {@code HookBuilder} overloads.
+     */
+    enum ExceptionMode {
+        DEFAULT,
+        PROTECTIVE,
+        PASSTHROUGH
+    }
+
     /** Invocation context handed to {@link Hooker}. */
     interface Chain {
         Executable getExecutable();
@@ -74,6 +92,13 @@ public interface XposedInterface {
     interface HookBuilder {
         HookHandle intercept(Hooker hooker);
 
+        HookBuilder setExceptionMode(io.github.libxposed.api.ExceptionMode mode);
+
+        /**
+         * Overload for modules compiled against the API-102 layout with the
+         * nested {@code XposedInterface.ExceptionMode}: converted one-to-one
+         * to the top-level mode (same constant names).
+         */
         HookBuilder setExceptionMode(ExceptionMode mode);
 
         HookBuilder setPriority(int priority);
@@ -94,37 +119,30 @@ public interface XposedInterface {
 
     /**
      * Invoker for a method or constructor. Invocations through invokers
-     * bypass access checks.
+     * bypass access checks. Mirrors upstream (sealed type + records).
      */
-    interface Invoker {
-        /** Type of the invoker: original-only, or chain from a max priority. */
-        class Type {
-            private Type() {
-            }
-
+    interface Invoker<T extends Invoker<T, U>, U extends Executable> {
+        /** Type of the invoker, which determines the hook chain to be invoked. */
+        sealed interface Type permits Type.Origin, Type.Chain {
             /** Invokes the original executable, skipping all hooks. */
-            public static final class Origin extends Type {
-                Origin() {
-                }
+            record Origin() implements Type {
             }
 
             /** A convenience constant for {@link Origin}. */
-            public static final Origin ORIGIN = new Origin();
+            Origin ORIGIN = new Origin();
 
             /**
              * Invokes the executable through the hook chain, skipping hooks
              * with priority higher than the given value.
              */
-            public static final class Chain extends Type {
+            record Chain(int maxPriority) implements Type {
                 /** Invoking the executable with full hook chain. */
                 public static final Chain FULL = new Chain(PRIORITY_HIGHEST);
 
-                private final int maxPriority;
-
-                public Chain(int maxPriority) {
-                    this.maxPriority = maxPriority;
-                }
-
+                /**
+                 * Legacy accessor kept for modules compiled against the
+                 * pre-102 class-shaped hierarchy.
+                 */
                 public int getMaxPriority() {
                     return maxPriority;
                 }
@@ -134,31 +152,55 @@ public interface XposedInterface {
         /**
          * Sets the type of the invoker (default: full chain).
          */
-        Invoker setType(Type type);
+        T setType(Type type);
 
         /**
          * Invokes the method (or constructor) through the selected chain.
          */
-        Object invoke(Object thisObject, Object... args) throws Throwable;
+        Object invoke(Object thisObject, Object... args)
+                throws InvocationTargetException, IllegalArgumentException,
+                IllegalAccessException;
 
         /**
          * Invokes the non-virtual method (or constructor) on the given
          * instance, like {@code super.xxx()} in a hooked constructor.
          */
-        Object invokeSpecial(Object thisObject, Object... args) throws Throwable;
+        Object invokeSpecial(Object thisObject, Object... args)
+                throws InvocationTargetException, IllegalArgumentException,
+                IllegalAccessException;
     }
 
     /**
      * Invoker for a constructor.
      */
-    interface CtorInvoker {
-        CtorInvoker setType(Invoker.Type type);
+    interface CtorInvoker<T> extends Invoker<CtorInvoker<T>, Constructor<T>> {
+        @Override
+        CtorInvoker<T> setType(Type type);
 
-        Object invoke(Object thisObject, Object... args) throws Throwable;
+        @Override
+        Object invoke(Object thisObject, Object... args)
+                throws InvocationTargetException, IllegalArgumentException,
+                IllegalAccessException;
 
-        Object newInstance(Object... args) throws Throwable;
+        @Override
+        Object invokeSpecial(Object thisObject, Object... args)
+                throws InvocationTargetException, IllegalArgumentException,
+                IllegalAccessException;
 
-        <U> U newInstanceSpecial(Class<U> subClass, Object... args) throws Throwable;
+        /**
+         * Creates a new instance through the selected hook chain.
+         */
+        T newInstance(Object... args) throws InvocationTargetException,
+                IllegalArgumentException, IllegalAccessException,
+                InstantiationException;
+
+        /**
+         * Creates a new instance of the given subclass, initialized by the
+         * parent constructor.
+         */
+        <U> U newInstanceSpecial(Class<U> subClass, Object... args)
+                throws InvocationTargetException, IllegalArgumentException,
+                IllegalAccessException, InstantiationException;
     }
 
     XposedInterface.HookBuilder hook(Executable executable);

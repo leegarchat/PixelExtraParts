@@ -421,10 +421,18 @@ public class LegacyModuleHost {
                             new de.robv.android.xposed.callbacks.XC_InitPackageResources
                                     .InitPackageResourcesParam();
                     rp.packageName = packageName;
+                    android.content.res.Resources baseRes = null;
                     try {
-                        rp.res = context.getResources();
+                        baseRes = context.getResources();
                     } catch (Throwable ignored) {
                     }
+                    if (baseRes == null) continue;
+                    // XResources view over the live assets: setReplacement
+                    // and (staged) reads through resparam.res work; the app's
+                    // own Resources object is left untouched.
+                    rp.res = new android.content.res.XResources(
+                            baseRes.getAssets(), baseRes.getDisplayMetrics(),
+                            baseRes.getConfiguration(), packageName, null);
                     ((IXposedHookInitPackageResources) inst).handleInitPackageResources(rp);
                 } catch (Throwable t) {
                     Log.e(TAG, "handleInitPackageResources failed for " + rec.id, t);

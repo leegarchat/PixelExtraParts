@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.pixel.customparts"
     android:sharedUserId="android.uid.system"
-    android:versionCode="113"
-    android:versionName="1.1.3">
+    android:versionCode="200"
+    android:versionName="2.0.0">
 
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
