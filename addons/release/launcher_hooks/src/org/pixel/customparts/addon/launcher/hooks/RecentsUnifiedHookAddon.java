@@ -877,6 +877,12 @@ public class RecentsUnifiedHookAddon extends BaseLauncherHook {
     }
     
     private void startEntryAnimation(final View view) {
+        // Defaults-off: with every recents fork disabled this animator would
+        // still run (invalidate loop + state flags) on each gesture without
+        // changing anything. Skip it entirely so stock behavior is bit-exact.
+        if (!Settings.enabled && !Settings.clearAllEnabled) {
+            return;
+        }
         if (RecentsState.carouselAnimator != null) RecentsState.carouselAnimator.cancel();
         RecentsState.isInRecentsMode = true;
         RecentsState.enteringRecentsUntil = SystemClock.uptimeMillis() + 250L;

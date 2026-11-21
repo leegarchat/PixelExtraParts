@@ -1279,6 +1279,8 @@
     <string name="addon_external_xposed_desc">A Vector/LSPosed framework is active — APK modules are loaded by it. The built-in APK host is disabled to avoid double dispatch.</string>
     <string name="addon_external_manual_title">External Xposed / Vector (manual)</string>
     <string name="addon_external_manual_desc">Force handoff of APK modules to an external framework (parasitic Vector without a manager app). Cleans the built-in APK whitelist while on.</string>
+    <string name="addon_systemserver_title">No system_server injection</string>
+    <string name="addon_systemserver_desc">APK modules hook app processes only (SystemUI, Launcher and other apps). Deep system_server hooks (ActivityManager/PackageManager internals) are not supported by this built-in host — use Vector/LSPosed for those.</string>
     <string name="addon_modules_empty_title">No Xposed modules found</string>
     <string name="addon_modules_empty_desc">Installed apps with LSPosed/Vector modules appear here</string>
     <string name="addon_section_system">System modules</string>

@@ -299,6 +299,27 @@ internal fun XposedModulesSection(
 
     SectionHeader(stringResource(R.string.addon_tab_modules))
 
+    // System-server scope is unsupported by the built-in host: APK modules
+    // hook app processes only (SystemUI/Launcher/apps). Deep system_server
+    // hooks (ActivityManager/PackageManager internals) need Vector/LSPosed.
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.addon_systemserver_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(stringResource(R.string.addon_systemserver_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer)
+        }
+    }
+
     // PR1: Vector/LSPosed handoff — the built-in APK host is disabled, APK
     // dispatch belongs to the foreign framework. Block toggles to avoid
     // writing whitelist keys that the handoff would delete anyway.

@@ -91,7 +91,7 @@ public class UnifiedLauncherHookAddon extends BaseLauncherHook {
                 || getIntSetting(context, KEY_HOTSEAT_ICONS, 0) > 0
                 || getIntSetting(context, KEY_HOTSEAT_ICON_SIZE, 100) != 100
                 || isSettingEnabled(context, KEY_DT2S_ENABLED)
-                || isSettingEnabled(context, KEY_NATIVE_SEARCH, true);
+                || isSettingEnabled(context, KEY_NATIVE_SEARCH);
     }
 
     @Override
@@ -780,7 +780,7 @@ public class UnifiedLauncherHookAddon extends BaseLauncherHook {
                             ViewGroup container = (ViewGroup) param.args[0];
                             if (!"com.android.launcher3.Hotseat".equals(
                                     container.getClass().getName())) return;
-                            if (!isSettingEnabled(container.getContext(), KEY_NATIVE_SEARCH, true)) {
+                            if (!isSettingEnabled(container.getContext(), KEY_NATIVE_SEARCH)) {
                                 return;
                             }
                             View original = (View) param.getResult();

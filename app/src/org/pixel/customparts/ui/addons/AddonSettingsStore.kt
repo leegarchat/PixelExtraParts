@@ -158,7 +158,13 @@ internal fun readCustomTargets(context: Context, id: String): Set<String> {
 }
 
 internal fun writeCustomTargets(context: Context, id: String, targets: Set<String>) {
-    Settings.Global.putString(context.contentResolver, "${ADDON_PREFIX}${id}_packages", targets.joinToString(","))
+    // system_server ("android") is not a hookable target for either track:
+    // the framework never injects it and the hosts skip it explicitly.
+    // Drop it at write time so it can never linger from restores/edits.
+    // ("*" stays: explicit user wildcard, honored by targetsPackage.)
+    val cleaned = targets.map { it.trim() }
+        .filter { it.isNotEmpty() && it != "android" }.toSet()
+    Settings.Global.putString(context.contentResolver, "${ADDON_PREFIX}${id}_packages", cleaned.joinToString(","))
 }
 
 internal fun addToWhitelist(context: Context, pkg: String) {

@@ -190,7 +190,7 @@
                     "description": "Redirects only the QSB input field; Google and shortcut icons keep their standard actions.",
                     "type": "switch",
                     "provider": "global",
-                    "default": true,
+                    "default": false,
                     "category": "dock_layout"
                 },
                 {
