@@ -94,8 +94,12 @@ import org.pixel.customparts.dynamicDarkColorScheme
 import org.pixel.customparts.dynamicLightColorScheme
 import org.pixel.customparts.activities.AddonPageActivity
 import org.pixel.customparts.core.ApkModulesGate
+import org.pixel.customparts.activities.SecondaryActionPill
+import org.pixel.customparts.activities.SecondaryActionPill
 import org.pixel.customparts.ui.ColorPickerDialog
 import org.pixel.customparts.ui.ExpandableWarningCard
+import org.pixel.customparts.ui.edgeOutline
+import org.pixel.customparts.ui.edgeOutline
 import org.pixel.customparts.utils.HookKeyCompat
 import org.pixel.customparts.utils.PixelPartsTileRefresher
 import org.pixel.customparts.utils.TileUtils
@@ -122,105 +126,120 @@ internal fun AddonSettingsActions(
     onExport: () -> Unit,
     onRefresh: () -> Unit
 ) {
-    var showExportDialog by remember { mutableStateOf(false) }
+    var exportExpanded by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.FileOpen, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.addon_settings_import))
-            }
-            OutlinedButton(onClick = { showExportDialog = true }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.SaveAlt, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.addon_settings_export))
+            SecondaryActionPill(
+                icon = Icons.Rounded.FileOpen,
+                label = stringResource(R.string.addon_settings_import),
+                enabled = true,
+                onClick = onImport,
+                modifier = Modifier.weight(1f)
+            )
+            SecondaryActionPill(
+                icon = Icons.Rounded.SaveAlt,
+                label = stringResource(R.string.addon_settings_export),
+                enabled = true,
+                onClick = { exportExpanded = !exportExpanded },
+                modifier = Modifier.weight(1f),
+                containerColor = if (exportExpanded) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+                contentColor = if (exportExpanded) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = exportExpanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InlineExportChoiceRow(
+                    icon = Icons.Rounded.SaveAlt,
+                    title = stringResource(R.string.addon_export_settings_title),
+                    description = stringResource(R.string.addon_export_settings_desc),
+                    onClick = {
+                        exportExpanded = false
+                        onExport()
+                    }
+                )
+                InlineExportChoiceRow(
+                    icon = Icons.Rounded.Extension,
+                    title = stringResource(R.string.addon_export_module_title),
+                    description = stringResource(R.string.addon_export_module_desc),
+                    onClick = {
+                        exportExpanded = false
+                        onExport()
+                    }
+                )
             }
         }
+
         if (addon.updateUrl.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
             AddonUpdateButton(addon = addon, onRefresh = onRefresh)
         }
     }
-
-    if (showExportDialog) {
-        ExportChoiceDialog(
-            onDismiss = { showExportDialog = false },
-            onExportSettings = {
-                showExportDialog = false
-                onExport()
-            },
-            onExportModule = {
-                showExportDialog = false
-                // Copy JAR to shared location via SAF
-                // For now, export settings (module export requires separate SAF launcher)
-                onExport()
-            }
-        )
-    }
 }
 
 @Composable
-private fun ExportChoiceDialog(
-    onDismiss: () -> Unit,
-    onExportSettings: () -> Unit,
-    onExportModule: () -> Unit
+private fun InlineExportChoiceRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text(
-                    stringResource(R.string.addon_settings_export),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(16.dp))
-
-                // Export settings JSON
-                OutlinedButton(
-                    onClick = onExportSettings,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.SaveAlt, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.addon_export_settings_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(stringResource(R.string.addon_export_settings_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                // Export module JAR
-                OutlinedButton(
-                    onClick = onExportModule,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.Extension, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.addon_export_module_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(stringResource(R.string.addon_export_module_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.addon_btn_cancel)) }
-                }
-            }
+    val bg = MaterialTheme.colorScheme.surfaceContainerLow
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, bg.edgeOutline(), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

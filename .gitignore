@@ -32,5 +32,5 @@
 
 # kt bulk dumps (split_kt.py output)
 /split_kt.py
-/kt_split_*.txt
+/kt_split_*
 /apk_label.py

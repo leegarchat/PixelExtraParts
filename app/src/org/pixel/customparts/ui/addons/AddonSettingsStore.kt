@@ -120,6 +120,14 @@ internal fun isSafeModeActive(context: Context): Boolean {
     } catch (_: Throwable) { false }
 }
 
+internal fun enterAddonSafeMode(context: Context) {
+    try {
+        Settings.Global.putInt(context.contentResolver, SAFE_MODE_SETTING, 1)
+    } catch (t: Throwable) {
+        Log.e(TAG, "Failed to enter safe mode", t)
+    }
+}
+
 internal fun exitAddonSafeMode(context: Context) {
     try {
         Settings.Global.putInt(context.contentResolver, SAFE_MODE_SETTING, 0)
@@ -173,6 +181,22 @@ internal fun addToWhitelist(context: Context, pkg: String) {
 
 internal fun removeFromWhitelist(context: Context, pkg: String) {
     Settings.Global.putInt(context.contentResolver, "${INJECT_PREFIX}${pkg}", 0)
+}
+
+/**
+ * Deletes a JAR-track inject key instead of storing an explicit `0` block.
+ * Used ONLY by the cross-namespace hygiene pass: an APK-only target must not
+ * leave a sticky `0` (explicit block, overrides even the builtin whitelist)
+ * in the JAR namespace — deletion falls back to "no key" (-1), i.e. the
+ * hardcoded builtin whitelist decides for system packages and "no inject"
+ * for the rest. Never use for user-initiated per-app blocks (those need
+ * the explicit `0` so exact-sync re-adds skip them).
+ */
+internal fun deleteFromWhitelist(context: Context, pkg: String) {
+    try {
+        context.contentResolver.delete(
+            Settings.Global.getUriFor("${INJECT_PREFIX}${pkg}"), null, null)
+    } catch (_: Throwable) {}
 }
 
 /** PR1: APK-track whitelist (separate namespace; dropped on Vector handoff). */

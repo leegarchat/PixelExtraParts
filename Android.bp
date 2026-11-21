@@ -70,6 +70,13 @@ prebuilt_etc {
     system_ext_specific: true,
 }
 prebuilt_etc {
+    name: "biometric_face_icon_addon",
+    src: "addons/release/biometric_face_icon/out/biometric_face_icon.jar",
+    sub_dir: "pixelparts/addons",
+    filename_from_src: true,
+    system_ext_specific: true,
+}
+prebuilt_etc {
     name: "systemui_hooks_addon",
     src: "addons/release/systemui_hooks/out/systemui_hooks.jar",
     sub_dir: "pixelparts/addons",

@@ -649,12 +649,14 @@
     <string name="addon_active_count">Активних: %1$d з %2$d</string>
     <string name="addon_safe_mode_title">Безпечний режим активний</string>
     <string name="addon_safe_mode_desc">Аддони було вимкнено через повторювані вильоти. Якщо проблему спричинив несправний аддон, ви можете вимкнути його перед виходом з безпечного режиму.</string>
+    <string name="addon_safe_mode_enter">Безпечний режим</string>
     <string name="addon_safe_mode_exit">Вийти з безпечного режиму</string>
     <string name="addon_tab_jars">JAR</string>
     <string name="addon_tab_modules">APK-модулі</string>
     <string name="addon_settings_ui_chip">Налаштування</string>
     <string name="addon_version_format">v%1$s</string>
     <string name="addon_version_api_suffix"> · API %1$d</string>
+    <string name="addon_legacy_badge">Легасі</string>
     <string name="addon_legacy_suffix"> · Легасі</string>
     <string name="addon_targets_none">—</string>
     <string name="addon_scope_mode_manifest">Маніфест</string>
@@ -1396,4 +1398,10 @@
     <string name="rotation_style_flip">Переворот</string>
     <string name="rotation_style_fade">Затухання</string>
     <string name="rotation_style_bounce">Відскок</string>
+    <string name="addon_external_xposed_title">Керується Vector</string>
+    <string name="addon_external_xposed_desc">Активний фреймворк Vector/LSPosed — APK-модулі завантажує він. Вбудований APK-хост вимкнено, щоб уникнути подвійного диспатчу.</string>
+    <string name="addon_external_manual_title">Використовувати Vector / зовнішній Xposed</string>
+    <string name="addon_external_manual_desc">Передати APK-модулі Vector/LSPosed. Вмикайте ДО встановлення Vector/LSPosed або якщо встановлений Vector крашиться при запуску (конфлікт рушіїв) — потім перезавантажтесь. Вимкніть і перезавантажтесь, щоб повернутися на вбудований рушій PEP. На JAR-аддони не впливає.</string>
+    <string name="addon_systemserver_title">Без ін\'єкції в system_server</string>
+    <string name="addon_systemserver_desc">APK-модулі хукають лише процеси застосунків (SystemUI, лаунчер та інші застосунки). Глибокі хуки system_server (нутрощі ActivityManager, PackageManager) цим вбудованим хостом не підтримуються — для них використовуйте Vector/LSPosed.</string>
 </resources>

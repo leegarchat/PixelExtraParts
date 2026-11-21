@@ -132,14 +132,36 @@ public final class ApkModulesGate {
      * <p>Priority (PR1 consensus): safe_mode → external_xposed → enabled.
      */
     public static boolean isEnabled(Context context) {
+        if (isSafeMode(context)) {
+            return false;
+        }
+        if (isExternalXposedActive(context)) {
+            return false;
+        }
+        return isManagerEnabled(context);
+    }
+
+    /** Safe-mode half of {@link #isEnabled}: global kill-switch, any track. */
+    public static boolean isSafeMode(Context context) {
         try {
             if (context != null && Settings.Global.getInt(
                     context.getContentResolver(), SAFE_MODE_SETTING, 0) == 1) {
-                return false;
+                return true;
             }
         } catch (Throwable ignored) {
         }
-        if (isExternalXposedActive(context)) {
+        return false;
+    }
+
+    /**
+     * Manager half of {@link #isEnabled}: the APK-manager kill-switch
+     * (Settings key, XML fallback) WITHOUT the foreign-framework check.
+     * UI uses this for tab visibility so the manual Vector handoff toggle
+     * stays reachable while the handoff is active (otherwise enabling it
+     * hides its own tab — a one-way trap needing `settings` CLI to undo).
+     */
+    public static boolean isManagerEnabled(Context context) {
+        if (isSafeMode(context)) {
             return false;
         }
         try {

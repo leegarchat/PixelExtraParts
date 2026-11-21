@@ -644,12 +644,14 @@
     <string name="addon_active_count">Aktif: %1$d dari %2$d</string>
     <string name="addon_safe_mode_title">Mode aman aktif</string>
     <string name="addon_safe_mode_desc">Addon telah dinonaktifkan karena crash berulang. Jika masalah disebabkan oleh addon yang bermasalah, Anda dapat menonaktifkannya sebelum keluar dari mode aman.</string>
+    <string name="addon_safe_mode_enter">Mode aman</string>
     <string name="addon_safe_mode_exit">Keluar dari mode aman</string>
     <string name="addon_tab_jars">JAR</string>
     <string name="addon_tab_modules">Modul APK</string>
     <string name="addon_settings_ui_chip">Pengaturan</string>
     <string name="addon_version_format">v%1$s</string>
     <string name="addon_version_api_suffix"> · API %1$d</string>
+    <string name="addon_legacy_badge">Lawas</string>
     <string name="addon_legacy_suffix"> · Lawas</string>
     <string name="addon_targets_none">—</string>
     <string name="addon_scope_mode_manifest">Manifes</string>
@@ -1369,4 +1371,10 @@
     <string name="rotation_style_flip">Balik</string>
     <string name="rotation_style_fade">Fade</string>
     <string name="rotation_style_bounce">Pantul</string>
+    <string name="addon_external_xposed_title">Dikelola oleh Vector</string>
+    <string name="addon_external_xposed_desc">Framework Vector/LSPosed aktif — modul APK dimuat olehnya. Host APK bawaan dinonaktifkan untuk menghindari dispatch ganda.</string>
+    <string name="addon_external_manual_title">Gunakan Vector / Xposed eksternal</string>
+    <string name="addon_external_manual_desc">Serahkan modul APK ke Vector/LSPosed. Nyalakan SEBELUM memasang Vector/LSPosed, atau jika Vector yang terpasang crash saat dibuka (konflik engine) — lalu reboot. Matikan dan reboot untuk kembali ke engine bawaan PEP. Adon JAR tidak terpengaruh.</string>
+    <string name="addon_systemserver_title">Tanpa injeksi system_server</string>
+    <string name="addon_systemserver_desc">Modul APK hanya meng-hook proses aplikasi (SystemUI, Launcher, dan aplikasi lain). Hook system_server tingkat dalam (internal ActivityManager/PackageManager) tidak didukung host bawaan ini — gunakan Vector/LSPosed untuk itu.</string>
 </resources>

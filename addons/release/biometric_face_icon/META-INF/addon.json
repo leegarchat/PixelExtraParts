@@ -1,0 +1,105 @@
+{
+    "id": "biometric_face_icon",
+    "entryClass": "org.pixel.customparts.addon.biometricfaceicon.BiometricFaceIconEntry",
+    "name": "Biometric Face Icon Size",
+    "author": "PixelExtraParts",
+    "description": "BiometricPrompt face tweaks (SystemUI): icon size, fingerprint-like sheet, tap face to skip to fingerprint. Modern API-102 hooks, no legacy calls.",
+    "version": "1.1.0",
+    "targetPackages": [
+        "com.android.systemui"
+    ],
+    "enabled": true,
+    "backgroundMode": "gradient",
+    "backgroundAlpha": 52,
+    "backgroundGradientSteps": [
+        0,
+        55,
+        100
+    ],
+    "settings": [],
+    "main": [
+        {
+            "id": "biometric-face-icon",
+            "title": "Face Icon Size",
+            "subtitle": "BiometricPrompt face icon enlargement",
+            "group": "system",
+            "priority": 60,
+            "settings": [
+                {
+                    "key": "biometric_face_icon_enable",
+                    "title": "Enlarge face icon",
+                    "description": "Master switch. Replaces the small face icon (68dp) with the fingerprint-sized one. Off = stock behavior. Applies live, no restart.",
+                    "type": "switch",
+                    "provider": "global",
+                    "default": false
+                },
+                {
+                    "key": "biometric_face_icon_scale",
+                    "title": "Icon scale",
+                    "description": "Percent of the STOCK face icon size. 100 = stock, ~176 = fingerprint area. Applies live, no restart.",
+                    "type": "int",
+                    "provider": "global",
+                    "default": 100,
+                    "min": 50,
+                    "max": 250,
+                    "step": 5,
+                    "unit": "%",
+                    "enabledIfAll": [
+                        "biometric_face_icon_enable"
+                    ]
+                },
+                {
+                    "key": "biometric_face_panel_enable",
+                    "title": "Face view like fingerprint",
+                    "description": "Brings the face prompt to the fingerprint look: taller sheet, logo, title and hint. Off = stock small face sheet. Applies live, no restart.",
+                    "type": "switch",
+                    "provider": "global",
+                    "default": false
+                },
+                {
+                    "key": "biometric_face_tap_to_fingerprint",
+                    "title": "Tap face icon for fingerprint",
+                    "description": "Tapping the face icon skips the face scanning timer and starts fingerprint immediately. Applies live, no restart.",
+                    "type": "switch",
+                    "provider": "global",
+                    "default": false
+                }
+            ]
+        }
+    ],
+    "locales": {
+        "ru": {
+            "name": "Размер иконки лица",
+            "description": "Твики лица в BiometricPrompt (SystemUI): размер иконки, шторка как у отпечатка, тап по лицу пропускает к отпечатку. Хуки на современном API-102, без legacy-вызовов.",
+            "main": [
+                {
+                    "id": "biometric-face-icon",
+                    "title": "Размер иконки лица",
+                    "subtitle": "Увеличение иконки лица в BiometricPrompt",
+                    "settings": [
+                        {
+                            "key": "biometric_face_icon_enable",
+                            "title": "Увеличить иконку лица",
+                            "description": "Мастер-переключатель. Заменяет маленькую иконку лица (68dp) на размер отпечатка. Выкл = сток. Применяется живьём, без рестарта."
+                        },
+                        {
+                            "key": "biometric_face_icon_scale",
+                            "title": "Масштаб иконки",
+                            "description": "Процент от СТОКОВОГО размера иконки лица. 100 = сток, ~176 = область отпечатка. Применяется живьём, без рестарта."
+                        },
+                        {
+                            "key": "biometric_face_panel_enable",
+                            "title": "Вид лица как у отпечатка",
+                            "description": "Приводит промпт лица к виду отпечатка: высокая шторка, логотип, заголовок и подсказка. Выкл = стоковая маленькая шторка лица. Применяется живьём, без рестарта."
+                        },
+                        {
+                            "key": "biometric_face_tap_to_fingerprint",
+                            "title": "Тап по лицу = отпечаток",
+                            "description": "Тап по иконке лица пропускает таймер сканирования и сразу запускает отпечаток. Применяется живьём, без рестарта."
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

@@ -30,6 +30,7 @@
     <string name="addon_settings_ui_chip">Ajustes</string>
     <string name="addon_version_format">v%1$s</string>
     <string name="addon_version_api_suffix"> · API %1$d</string>
+    <string name="addon_legacy_badge">Legado</string>
     <string name="addon_legacy_suffix"> · Legado</string>
     <string name="addon_targets_none">—</string>
     <string name="addon_scope_mode_manifest">Manifesto</string>
@@ -46,4 +47,11 @@
     <string name="addon_carrier_applied">Override de carrier config aplicado para subId %1$d (%2$d valores)</string>
     <string name="addon_carrier_cleared">Override de carrier config removido para subId %1$d</string>
     <string name="addon_carrier_failed">Falha no override de carrier config para subId %1$d: %2$s</string>
+    <string name="addon_external_xposed_title">Gerido pelo Vector</string>
+    <string name="addon_external_xposed_desc">Um framework Vector/LSPosed está ativo — é ele que carrega os módulos APK. O host APK integrado está desativado para evitar duplo dispatch.</string>
+    <string name="addon_external_manual_title">Usar Vector / Xposed externo</string>
+    <string name="addon_external_manual_desc">Entrega os módulos APK ao Vector/LSPosed. Ligue ANTES de instalar o Vector/LSPosed, ou se um Vector instalado falhar ao iniciar (conflito de motores) — depois reinicie. Desligue e reinicie para voltar ao motor PEP integrado. Os addons JAR não são afetados.</string>
+    <string name="addon_systemserver_title">Sem injeção no system_server</string>
+    <string name="addon_systemserver_desc">Os módulos APK intercetam apenas processos de apps (SystemUI, Launcher e outras apps). Hooks profundos do system_server (internos do ActivityManager/PackageManager) não são suportados por este host integrado — use Vector/LSPosed para isso.</string>
+    <string name="addon_safe_mode_enter">Modo de segurança</string>
 </resources>

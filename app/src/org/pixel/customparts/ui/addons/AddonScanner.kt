@@ -530,24 +530,34 @@ internal fun syncWhitelist(context: Context, addons: List<AddonUiModel>) {
         .flatMap { getEffectiveTargets(it) }
         .filter { it !in BUILTIN_WHITELIST }.toSet()
     val jarOld = readSyncedJarTargets(context)
-    for (pkg in jarOld - jarDesired) {
-        if (pkg !in BUILTIN_WHITELIST) removeFromWhitelist(context, pkg)
+    val jarManifestCandidates = jarList
+        .flatMap { it.defaultTargets }
+        .filter { it !in BUILTIN_WHITELIST && it != IGNORED_PACKAGE }
+        .toSet()
+    for (pkg in (jarOld + jarManifestCandidates) - jarDesired) {
+        if (pkg in BUILTIN_WHITELIST) continue
+        val shouldRemove = pkg in jarOld || try {
+            Settings.Global.getInt(context.contentResolver, "${INJECT_PREFIX}${pkg}", -1) == 1
+        } catch (_: Throwable) { false }
+        if (shouldRemove) removeFromWhitelist(context, pkg)
     }
     for (pkg in jarDesired - jarOld) {
         addToWhitelist(context, pkg)
     }
     writeSyncedJarTargets(context, jarDesired)
-    // PR2b: exact APK-target sync (diff against the last synced set) +
-    // manager registry publish (engine snapshot, H9).
-    publishModuleRegistry(context)
-    val apkDesired = syncApkWhitelistExact(context)
+    // Single scan shared between registry publish and exact APK-target sync.
+    val installedModules = scanInstalledModules(context)
+    publishModuleRegistry(context, installedModules)
+    val apkDesired = syncApkWhitelistExact(context, installedModules)
     // Cross-namespace hygiene: APK targets must never carry JAR-track keys
-    // (leftovers from pre-split syncs and the old toggle path). Remove them
+    // (leftovers from pre-split syncs and the old toggle path). Delete them
+    // (NOT an explicit `0` block — that would override even the builtin
+    // whitelist and stick forever, as observed live on SystemUI/Launcher)
     // unless the package is also a genuine JAR target.
     try {
         for (pkg in apkDesired) {
             if (pkg !in jarDesired) {
-                removeFromWhitelist(context, pkg)
+                deleteFromWhitelist(context, pkg)
             }
         }
     } catch (_: Throwable) {}
@@ -560,10 +570,13 @@ internal fun syncWhitelist(context: Context, addons: List<AddonUiModel>) {
  * Entries carry precomputed default scopes; per-user scope_mode/custom
  * overrides still layer on top in the engine.
  */
-internal fun publishModuleRegistry(context: Context) {
+internal fun publishModuleRegistry(
+    context: Context,
+    modules: List<XposedModuleUiModel>? = null
+) {
     try {
         val arr = org.json.JSONArray()
-        for (mod in scanInstalledModules(context)) {
+        for (mod in (modules ?: scanInstalledModules(context))) {
             val o = org.json.JSONObject()
             o.put("pkg", mod.packageName)
             o.put("apk", mod.apkPath)
@@ -608,32 +621,28 @@ internal fun writeSyncedApkTargets(context: Context, targets: Set<String>) {
  * `pixel_extra_parts_inject_apk_*` keys (`old − new`), adds missing ones
  * (honoring explicit user blocks stored as `0`), and persists the set.
  */
-internal fun syncApkWhitelistExact(context: Context): Set<String> {
+internal fun syncApkWhitelistExact(
+    context: Context,
+    modules: List<XposedModuleUiModel>? = null
+): Set<String> {
     try {
         val handoff = try {
             org.pixel.customparts.core.ApkModulesGate.isExternalXposedActive(context)
         } catch (_: Throwable) { false }
+        val scanned = modules ?: scanInstalledModules(context)
         val desired: Set<String> = if (handoff) {
             emptySet()
         } else {
             val out = HashSet<String>()
-            for (mod in scanInstalledModules(context)) {
+            for (mod in scanned) {
                 if (!readAddonEnabled(context, mod.keyId, false)) continue
                 out.add(mod.packageName) // self-targeting
-                // staticScope modules forbid overrides: manifest scopes only.
-                val mode = if (mod.staticScope) 0 else readScopeMode(context, mod.keyId)
+                val mode = readScopeMode(context, mod.keyId)
                 val targets = when (mode) {
                     1 -> readCustomTargets(context, mod.keyId)
                     2 -> mod.scopes + readCustomTargets(context, mod.keyId)
                     else -> mod.scopes
                 }
-                // NOTE: no BUILTIN_WHITELIST filter here (unlike the JAR
-                // track). Builtin packages still need their explicit APK key:
-                // phase 1 (shouldInjectApk) fires ONLY on
-                // pixel_extra_parts_inject_apk_<pkg> == 1, the hardcoded
-                // whitelist covers the JAR track alone. Filtering here
-                // silently drops launcher/SystemUI APK targets (observed live:
-                // nexuslauncher/launcher3 never got their keys).
                 for (pkg in targets) {
                     if (pkg == "android" || pkg == "*" || pkg.isBlank()) continue
                     out.add(pkg)
@@ -642,7 +651,14 @@ internal fun syncApkWhitelistExact(context: Context): Set<String> {
             out
         }
         val old = readSyncedApkTargets(context)
-        for (pkg in old - desired) {
+        val staleManifest = scanned
+            .flatMap { it.scopes + it.packageName }
+            .filter { pkg ->
+                pkg !in desired && pkg !in old && try {
+                    Settings.Global.getInt(context.contentResolver, "${INJECT_APK_PREFIX}${pkg}", -1) == 1
+                } catch (_: Throwable) { false }
+            }
+        for (pkg in (old - desired) + staleManifest) {
             removeFromApkWhitelist(context, pkg)
         }
         for (pkg in desired - old) {

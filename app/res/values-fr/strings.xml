@@ -649,12 +649,14 @@
     <string name="addon_active_count">Actif : %1$d sur %2$d</string>
     <string name="addon_safe_mode_title">Mode sans échec actif</string>
     <string name="addon_safe_mode_desc">Les addons ont été désactivés en raison de plantages répétés. Si le problème a été causé par un addon défectueux, vous pouvez le désactiver avant de quitter le mode sans échec.</string>
+    <string name="addon_safe_mode_enter">Mode sans échec</string>
     <string name="addon_safe_mode_exit">Quitter le mode sans échec</string>
     <string name="addon_tab_jars">JAR</string>
     <string name="addon_tab_modules">Modules APK</string>
     <string name="addon_settings_ui_chip">Paramètres</string>
     <string name="addon_version_format">v%1$s</string>
     <string name="addon_version_api_suffix"> · API %1$d</string>
+    <string name="addon_legacy_badge">Hérité</string>
     <string name="addon_legacy_suffix"> · hérité</string>
     <string name="addon_targets_none">—</string>
     <string name="addon_scope_mode_manifest">Manifeste</string>
@@ -1396,4 +1398,10 @@
     <string name="rotation_style_flip">Retourner</string>
     <string name="rotation_style_fade">Fondu</string>
     <string name="rotation_style_bounce">Rebond</string>
+    <string name="addon_external_xposed_title">Géré par Vector</string>
+    <string name="addon_external_xposed_desc">Un framework Vector/LSPosed est actif — c\'est lui qui charge les modules APK. L\'hôte APK intégré est désactivé pour éviter un double dispatch.</string>
+    <string name="addon_external_manual_title">Utiliser Vector / Xposed externe</string>
+    <string name="addon_external_manual_desc">Confie les modules APK à Vector/LSPosed. Activez AVANT d\'installer Vector/LSPosed, ou si un Vector installé plante au démarrage (conflit de moteurs) — puis redémarrez. Désactivez et redémarrez pour revenir au moteur PEP intégré. Les addons JAR ne sont affectés dans aucun cas.</string>
+    <string name="addon_systemserver_title">Pas d\'injection dans system_server</string>
+    <string name="addon_systemserver_desc">Les modules APK n\'interceptent que les processus d\'apps (SystemUI, Launcher et autres apps). Les hooks system_server profonds (internes d\'ActivityManager/PackageManager) ne sont pas pris en charge par cet hôte intégré — utilisez Vector/LSPosed pour cela.</string>
 </resources>
