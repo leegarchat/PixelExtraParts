@@ -162,6 +162,26 @@
                     ]
                 }
             ]
+        },
+        "zh": {
+            "name": "GCam 拍照手电筒",
+            "description": "在 Google 相机的拍照闪光灯选项中添加常亮手电筒选项。",
+            "main": [
+                {
+                    "id": "gcam-photo-torch",
+                    "title": "GCam 拍照手电筒",
+                    "subtitle": "Google 相机拍照闪光灯选项中的手电筒模式。",
+                    "settings": [
+                        {
+                            "key": "gcam_photo_torch_enabled",
+                            "title": "启用手电筒",
+                            "description": "在 Google 相机的拍照闪光灯选择器中显示手电筒选项。",
+                            "categoryTitle": "拍照闪光灯选项",
+                            "categoryDescription": "启用或隐藏新增的常亮手电筒选项。"
+                        }
+                    ]
+                }
+            ]
         }
     }
 }

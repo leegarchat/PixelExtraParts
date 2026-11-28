@@ -3771,6 +3771,526 @@
                     ]
                 }
             ]
+        },
+        "zh": {
+            "name": "Pixel 启动器设置",
+            "description": "Nexus 启动器的布局、抽屉、图标和最近任务自定义已移至插件。",
+            "main": [
+                {
+                    "id": "pixel-launcher",
+                    "title": "Pixel 启动器设置",
+                    "subtitle": "主屏幕、抽屉、最近任务、手势和快捷设置图块"
+                },
+                {
+                    "id": "main/pixel-launcher/home-screen",
+                    "title": "主屏幕",
+                    "subtitle": "网格、名称、微件和锁屏手势",
+                    "settings": [
+                        {
+                            "key": "launcher_homepage_sizer",
+                            "title": "修改主屏幕网格",
+                            "description": "启用自定义列数和行数。",
+                            "categoryTitle": "主屏幕网格",
+                            "categoryDescription": "网格、图标大小和名称显示。"
+                        },
+                        {
+                            "key": "launcher_homepage_h",
+                            "title": "列数"
+                        },
+                        {
+                            "key": "launcher_homepage_v",
+                            "title": "行数"
+                        },
+                        {
+                            "key": "launcher_homepage_icon_size",
+                            "title": "图标大小",
+                            "description": "100% 为原始大小。"
+                        },
+                        {
+                            "key": "launcher_homepage_text_mode",
+                            "title": "图标名称",
+                            "description": "主屏幕名称显示方式。",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "默认"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "两行"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "滚动显示"
+                                },
+                                {
+                                    "value": "3",
+                                    "label": "隐藏"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "launcher_dt2s_enabled",
+                            "title": "双击锁屏",
+                            "description": "双击主屏幕空白处即可锁屏。",
+                            "categoryTitle": "锁屏手势",
+                            "categoryDescription": "双击锁屏的时间设置。"
+                        },
+                        {
+                            "key": "launcher_dt2s_timeout",
+                            "title": "双击时间窗口"
+                        }
+                    ]
+                },
+                {
+                    "id": "main/pixel-launcher/dock-search",
+                    "title": "Dock 栏和搜索",
+                    "subtitle": "热座、搜索栏和页面指示点",
+                    "settings": [
+                        {
+                            "key": "launcher_dock_enable",
+                            "title": "修改 Dock 栏和搜索",
+                            "categoryTitle": "Dock 栏和搜索",
+                            "categoryDescription": "Dock 栏、搜索栏和可见性控制。"
+                        },
+                        {
+                            "key": "pixel_launcher_native_search",
+                            "title": "使用原生搜索",
+                            "description": "仅重定向搜索框输入，Google 图标和快捷方式图标保持标准操作。"
+                        },
+                        {
+                            "key": "launcher_hotseat_icons",
+                            "title": "Dock 栏图标数",
+                            "description": "0 表示使用启动器默认值。"
+                        },
+                        {
+                            "key": "launcher_hotseat_icon_size",
+                            "title": "Dock 栏图标大小"
+                        },
+                        {
+                            "key": "launcher_hidden_dock",
+                            "title": "隐藏 Dock 栏"
+                        },
+                        {
+                            "key": "launcher_hidden_search",
+                            "title": "隐藏搜索栏"
+                        },
+                        {
+                            "key": "launcher_padding_homepage",
+                            "title": "主屏幕底部边距",
+                            "categoryTitle": "偏移",
+                            "categoryDescription": "主屏幕、Dock 栏、搜索栏和页面指示点的偏移。"
+                        },
+                        {
+                            "key": "launcher_padding_dock",
+                            "title": "Dock 栏偏移"
+                        },
+                        {
+                            "key": "launcher_padding_search",
+                            "title": "搜索栏偏移"
+                        },
+                        {
+                            "key": "launcher_padding_dots",
+                            "title": "页面指示点垂直偏移"
+                        },
+                        {
+                            "key": "launcher_padding_dots_x",
+                            "title": "页面指示点水平偏移"
+                        }
+                    ]
+                },
+                {
+                    "id": "main/pixel-launcher/app-drawer",
+                    "title": "应用抽屉",
+                    "subtitle": "网格、建议和搜索结果",
+                    "settings": [
+                        {
+                            "key": "launcher_menupage_sizer",
+                            "title": "修改应用抽屉",
+                            "categoryTitle": "抽屉网格",
+                            "categoryDescription": "抽屉密度、图标和名称。"
+                        },
+                        {
+                            "key": "launcher_menupage_h",
+                            "title": "列数"
+                        },
+                        {
+                            "key": "launcher_menupage_row_height",
+                            "title": "行高"
+                        },
+                        {
+                            "key": "launcher_menupage_icon_size",
+                            "title": "图标大小"
+                        },
+                        {
+                            "key": "launcher_menupage_text_mode",
+                            "title": "应用名称",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "默认"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "两行"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "滚动显示"
+                                },
+                                {
+                                    "value": "3",
+                                    "label": "隐藏"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "launcher_suggestion_disable",
+                            "title": "隐藏建议行",
+                            "categoryTitle": "建议",
+                            "categoryDescription": "建议应用行和名称。"
+                        },
+                        {
+                            "key": "launcher_suggestion_icon_size",
+                            "title": "建议图标大小"
+                        },
+                        {
+                            "key": "launcher_suggestion_text_mode",
+                            "title": "建议名称",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "默认"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "两行"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "滚动显示"
+                                },
+                                {
+                                    "value": "3",
+                                    "label": "隐藏"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "launcher_search_icon_size",
+                            "title": "搜索图标大小",
+                            "categoryTitle": "搜索结果",
+                            "categoryDescription": "启动器搜索结果的图标和名称。"
+                        },
+                        {
+                            "key": "launcher_search_text_mode",
+                            "title": "搜索名称",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "默认"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "两行"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "滚动显示"
+                                },
+                                {
+                                    "value": "3",
+                                    "label": "隐藏"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "main/pixel-launcher/recents",
+                    "title": "最近任务",
+                    "subtitle": "任务轮播和全部清除按钮"
+                },
+                {
+                    "id": "main/pixel-launcher/recents/carousel",
+                    "title": "任务轮播",
+                    "subtitle": "缩放、不透明度、模糊和间距",
+                    "settings": [
+                        {
+                            "key": "launcher_recents_modify_enable",
+                            "title": "修改轮播",
+                            "categoryTitle": "轮播布局",
+                            "categoryDescription": "间距、缩放、不透明度和模糊。"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_spacing",
+                            "title": "额外间距"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_scale",
+                            "title": "最小缩放"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_alpha",
+                            "title": "最小不透明度"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_blur_radius",
+                            "title": "卡片模糊"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_blur_overflow",
+                            "title": "超出边界模糊"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_tint_color",
+                            "title": "着色颜色",
+                            "categoryTitle": "着色和图标叠层",
+                            "categoryDescription": "卡片着色以及应用图标位置。"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_tint_intensity",
+                            "title": "着色强度"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_icon_offset_x",
+                            "title": "图标 X 偏移"
+                        },
+                        {
+                            "key": "launcher_recents_carousel_icon_offset_y",
+                            "title": "图标 Y 偏移"
+                        },
+                        {
+                            "key": "launcher_recents_disable_livetile",
+                            "title": "停用实时卡片",
+                            "categoryTitle": "实时卡片和缩放",
+                            "categoryDescription": "任务快照模式和全局缩放。"
+                        },
+                        {
+                            "key": "launcher_recents_scale_enable",
+                            "title": "全局任务缩放"
+                        },
+                        {
+                            "key": "launcher_recents_scale_percent",
+                            "title": "缩放百分比"
+                        }
+                    ]
+                },
+                {
+                    "id": "main/pixel-launcher/recents/clear-all",
+                    "title": "全部清除按钮",
+                    "subtitle": "全部清除按钮的位置和操作栏",
+                    "settings": [
+                        {
+                            "key": "launcher_clear_all",
+                            "title": "启用全部清除按钮",
+                            "categoryTitle": "全部清除操作",
+                            "categoryDescription": "按钮的可见性、位置和边距。"
+                        },
+                        {
+                            "key": "launcher_clear_all_hide_actions_row",
+                            "title": "隐藏操作栏"
+                        },
+                        {
+                            "key": "launcher_replace_on_clear",
+                            "title": "按钮模式",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "底部"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "屏幕截图"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "选择"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "launcher_clear_all_bottom_margin",
+                            "title": "按钮底部边距"
+                        }
+                    ]
+                },
+                {
+                    "id": "main/pixel-launcher/gesture-bar",
+                    "title": "手势条",
+                    "subtitle": "大小、手势区域、隐藏和颜色",
+                    "settings": [
+                        {
+                            "key": "gesture_bar_enabled",
+                            "title": "启用手势条调整",
+                            "description": "覆盖手势条的大小、手势区域和可见性。",
+                            "categoryTitle": "手势条尺寸",
+                            "categoryDescription": "大小、位置和预留手势区域。"
+                        },
+                        {
+                            "key": "gesture_bar_width_percent",
+                            "title": "宽度"
+                        },
+                        {
+                            "key": "gesture_bar_height_dp",
+                            "title": "高度"
+                        },
+                        {
+                            "key": "gesture_bar_offset_x_dp",
+                            "title": "X 偏移"
+                        },
+                        {
+                            "key": "gesture_bar_offset_y_dp",
+                            "title": "Y 偏移"
+                        },
+                        {
+                            "key": "gesture_bar_reserved_area_dp",
+                            "title": "预留区域"
+                        },
+                        {
+                            "key": "gesture_bar_gesture_area_dp",
+                            "title": "系统手势区域"
+                        },
+                        {
+                            "key": "gesture_bar_hide_on_launcher",
+                            "title": "在启动器中隐藏",
+                            "categoryTitle": "自动隐藏",
+                            "categoryDescription": "启动器、应用和锁屏的隐藏规则。"
+                        },
+                        {
+                            "key": "gesture_bar_launcher_hide_timeout_ms",
+                            "title": "启动器内隐藏延迟"
+                        },
+                        {
+                            "key": "gesture_bar_hide_in_apps",
+                            "title": "在应用中隐藏"
+                        },
+                        {
+                            "key": "gesture_bar_app_hide_timeout_ms",
+                            "title": "应用内隐藏延迟"
+                        },
+                        {
+                            "key": "gesture_bar_hide_on_lockscreen",
+                            "title": "在锁屏上隐藏"
+                        },
+                        {
+                            "key": "gesture_bar_remove_reserved_area",
+                            "title": "移除预留区域"
+                        },
+                        {
+                            "key": "gesture_bar_alpha_percent",
+                            "title": "不透明度",
+                            "categoryTitle": "外观和动画",
+                            "categoryDescription": "不透明度、淡入淡出时长和自定义颜色。"
+                        },
+                        {
+                            "key": "gesture_bar_fade_in_ms",
+                            "title": "淡入动画"
+                        },
+                        {
+                            "key": "gesture_bar_fade_out_ms",
+                            "title": "淡出动画"
+                        },
+                        {
+                            "key": "gesture_bar_tint_enabled",
+                            "title": "设置颜色"
+                        },
+                        {
+                            "key": "gesture_bar_tint_color",
+                            "title": "手势条颜色"
+                        }
+                    ]
+                },
+                {
+                    "id": "main/pixel-launcher/tiles",
+                    "title": "快捷设置图块",
+                    "subtitle": "用于启动器设置的手动和可配置快捷设置图块",
+                    "settings": [
+                        {
+                            "key": "launcher_dt2s_tile",
+                            "title": "双击锁屏",
+                            "description": "切换主屏幕的锁屏手势。",
+                            "categoryTitle": "固定图块",
+                            "categoryDescription": "现成的启动器快捷设置图块。"
+                        },
+                        {
+                            "key": "launcher_custom_tile",
+                            "title": "自定义图块",
+                            "description": "选择标题、设置项和长按打开的页面。",
+                            "targets": [
+                                {
+                                    "key": "launcher_dt2s_enabled",
+                                    "label": "双击锁屏"
+                                },
+                                {
+                                    "key": "launcher_hidden_dock",
+                                    "label": "隐藏 Dock 栏"
+                                },
+                                {
+                                    "key": "launcher_hidden_search",
+                                    "label": "隐藏搜索栏"
+                                },
+                                {
+                                    "key": "launcher_suggestion_disable",
+                                    "label": "隐藏建议"
+                                },
+                                {
+                                    "key": "launcher_clear_all",
+                                    "label": "全部清除按钮"
+                                },
+                                {
+                                    "key": "launcher_clear_all_hide_actions_row",
+                                    "label": "隐藏操作栏"
+                                },
+                                {
+                                    "key": "launcher_replace_on_clear",
+                                    "label": "全部清除模式"
+                                },
+                                {
+                                    "key": "gesture_bar_enabled",
+                                    "label": "手势条"
+                                },
+                                {
+                                    "key": "gesture_bar_tint_enabled",
+                                    "label": "手势条颜色"
+                                }
+                            ],
+                            "activities": [
+                                {
+                                    "value": "main/pixel-launcher/home-screen",
+                                    "label": "主屏幕"
+                                },
+                                {
+                                    "value": "main/pixel-launcher/dock-search",
+                                    "label": "Dock 栏和搜索"
+                                },
+                                {
+                                    "value": "main/pixel-launcher/app-drawer",
+                                    "label": "应用抽屉"
+                                },
+                                {
+                                    "value": "main/pixel-launcher/recents/carousel",
+                                    "label": "任务轮播"
+                                },
+                                {
+                                    "value": "main/pixel-launcher/recents/clear-all",
+                                    "label": "全部清除按钮"
+                                },
+                                {
+                                    "value": "main/pixel-launcher/gesture-bar",
+                                    "label": "手势条"
+                                },
+                                {
+                                    "value": "main/pixel-launcher/tiles",
+                                    "label": "快捷设置图块"
+                                }
+                            ],
+                            "categoryTitle": "可配置图块",
+                            "categoryDescription": "用户选择的目标和长按页面。"
+                        }
+                    ]
+                }
+            ]
         }
     }
 }

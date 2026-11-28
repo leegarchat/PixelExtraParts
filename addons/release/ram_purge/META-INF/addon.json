@@ -61,6 +61,28 @@
                     ]
                 }
             ]
+        },
+        "zh": {
+            "description": "无需 root 手动清理后台（kill-all），使用系统 uid 权限。",
+            "main": [
+                {
+                    "id": "ram-purge",
+                    "title": "内存清理",
+                    "subtitle": "手动清理后台",
+                    "settings": [
+                        {
+                            "key": "ram_purge_info",
+                            "title": "工作原理",
+                            "description": "通过 ActivityManager 结束所有缓存和后台进程。前台、可见以及前台服务进程不受影响。无需 root：PEP 以系统 uid 运行，已拥有 KILL_ALL_BACKGROUND_PROCESSES 权限。"
+                        },
+                        {
+                            "key": "ram_purge_now",
+                            "title": "立即清理后台",
+                            "description": "执行 am kill-all。最好在系统稳定时使用，不要循环执行。"
+                        }
+                    ]
+                }
+            ]
         }
     }
 }
