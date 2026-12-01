@@ -456,6 +456,58 @@
                     ]
                 }
             ]
+        },
+        "zh": {
+            "name": "设置主页入口",
+            "description": "在不修改设置应用的情况下，将 Pixel Extra Parts 注入设置主页的独立顶级区域。",
+            "main": [
+                {
+                    "id": "settings-homepage-item",
+                    "title": "设置主页入口",
+                    "subtitle": "设置中的 Pixel Extra Parts 顶级入口。",
+                    "settings": [
+                        {
+                            "key": "settings_homepage_item_enabled",
+                            "title": "显示 Pixel Extra Parts",
+                            "description": "将 Pixel Extra Parts 入口添加到设置主页。",
+                            "categoryTitle": "可见性和顺序",
+                            "categoryDescription": "控制入口是否显示，以及在设置列表中的位置。"
+                        },
+                        {
+                            "key": "settings_homepage_item_category_order",
+                            "title": "设置中的位置",
+                            "description": "数值越小，入口在主页列表中越靠前。"
+                        },
+                        {
+                            "key": "settings_homepage_item_colored_icon",
+                            "title": "彩色图标",
+                            "description": "使用 Pixel Extra Parts 的启动器图标，而不是默认图标。",
+                            "categoryTitle": "图标样式",
+                            "categoryDescription": "为设置中的这一行选择启动器图标模式和可选的自定义颜色。"
+                        },
+                        {
+                            "key": "settings_homepage_item_background_color_mode",
+                            "title": "图标背景",
+                            "description": "“自动”跟随设置的配色；“自定义”会解锁下方的取色器。"
+                        },
+                        {
+                            "key": "settings_homepage_item_background_custom_hex",
+                            "title": "自定义背景",
+                            "description": "仅当图标背景为“自定义十六进制”时使用的背景色。"
+                        },
+                        {
+                            "key": "settings_homepage_item_icon_color_mode",
+                            "title": "图标符号颜色",
+                            "description": "“自动”跟随设置的配色；“自定义”会解锁下方的图标符号取色器。"
+                        },
+                        {
+                            "key": "settings_homepage_item_icon_custom_hex",
+                            "title": "自定义图标符号",
+                            "description": "仅当图标符号颜色为“自定义十六进制”时使用的图标符号颜色。"
+                        }
+                    ]
+                }
+            ]
         }
     }
 }

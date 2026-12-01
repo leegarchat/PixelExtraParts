@@ -958,6 +958,78 @@
                     ]
                 }
             ]
+        },
+        "zh": {
+            "name": "IMS 运营商配置",
+            "description": "仅用于设置的 IMS 控制项，写入 Pixel IMS 标志，并通过系统 API 应用 CarrierConfig 覆盖。",
+            "main": [
+                {
+                    "id": "ims-carrier-config",
+                    "title": "IMS 运营商配置",
+                    "subtitle": "运营商 IMS 标志和当前 SIM 卡覆盖",
+                    "settings": [
+                        {
+                            "key": "ims_api_notice",
+                            "title": "系统 API 路径",
+                            "description": "开关会写入内置 IMS 界面使用的同一组 Settings.Secure 标志，然后对当前订阅调用 CarrierConfigManager.overrideConfig。"
+                        },
+                        {
+                            "key": "ims_voice_stack_preset",
+                            "title": "语音功能预设",
+                            "description": "一个开关同时启用或停用 VoLTE、Wi-Fi 通话、视频通话和 UT 标志，并应用对应的运营商配置值。"
+                        },
+                        {
+                            "key": "pixel_ims_volte",
+                            "title": "VoLTE",
+                            "description": "启用运营商 VoLTE 可用性，并显示增强型 LTE 控制项。",
+                            "categoryTitle": "语音服务",
+                            "categoryDescription": "写入 Settings.Secure 和 CarrierConfig 的单项 IMS 语音功能。"
+                        },
+                        {
+                            "key": "pixel_ims_wfc",
+                            "title": "Wi-Fi 通话",
+                            "description": "启用 IMS Wi-Fi 通话、仅 Wi-Fi 支持和可编辑的漫游模式。"
+                        },
+                        {
+                            "key": "pixel_ims_vt",
+                            "title": "视频通话",
+                            "description": "启用运营商视频通话可用性。"
+                        },
+                        {
+                            "key": "pixel_ims_cross_sim",
+                            "title": "跨 SIM 卡通话",
+                            "description": "启用跨 SIM 卡 IMS 可用性和机会性数据通话支持。"
+                        },
+                        {
+                            "key": "pixel_ims_ut",
+                            "title": "UT 补充服务",
+                            "description": "启用通过 UT 的补充服务支持。"
+                        },
+                        {
+                            "key": "pixel_ims_vonr",
+                            "title": "VoNR",
+                            "description": "启用 VoNR，并在 Android 14 及更新版本中显示 VoNR 设置。",
+                            "categoryTitle": "网络服务",
+                            "categoryDescription": "仅对当前订阅应用的 NR 和 VoNR 覆盖。"
+                        },
+                        {
+                            "key": "pixel_ims_5g",
+                            "title": "5G NR 可用性",
+                            "description": "使用 NSA 和 SA 支持值覆盖 NR 可用性。"
+                        },
+                        {
+                            "key": "pixel_ims_5g_thresh",
+                            "title": "5G 信号阈值",
+                            "description": "应用内置 IMS 配置文件使用的 NR SSRSRP 阈值数组。"
+                        },
+                        {
+                            "key": "ims_clear_override",
+                            "title": "清除运营商覆盖",
+                            "description": "通过 CarrierConfigManager.overrideConfig 清除当前订阅的 CarrierConfig 覆盖。"
+                        }
+                    ]
+                }
+            ]
         }
     }
 }

@@ -1582,6 +1582,248 @@
                     ]
                 }
             ]
+        },
+        "zh": {
+            "name": "SystemUI Hook",
+            "description": "PixelExtraParts 的 LSPlant SystemUI Hook 及其生成的设置。",
+            "main": [
+                {
+                    "id": "main/systemui/lockscreen",
+                    "title": "锁屏",
+                    "subtitle": "双击、充电信息行和快捷图块",
+                    "settings": [
+                        {
+                            "key": "systemui_battery_divider"
+                        },
+                        {
+                            "key": "systemui_lockscreen_battery_group",
+                            "title": "充电信息",
+                            "description": "锁屏上的电源状态行。",
+                            "settings": [
+                                {
+                                    "key": "pixelparts_battery_info_enable_pine",
+                                    "title": "显示充电数据"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_refresh_interval_ms_pine",
+                                    "title": "刷新间隔"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_average_mode_pine",
+                                    "title": "平均读数"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_standard_string_pine",
+                                    "title": "标准充电文字"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_custom_symbol_pine",
+                                    "title": "自定义充电符号"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_custom_symbol_pine",
+                                    "title": "充电符号"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_wattage_pine",
+                                    "title": "功率"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_voltage_pine",
+                                    "title": "电压"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_current_pine",
+                                    "title": "电流"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_temp_pine",
+                                    "title": "温度"
+                                },
+                                {
+                                    "key": "pixelparts_battery_info_show_percent_pine",
+                                    "title": "百分比"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "systemui_tiles_divider"
+                        },
+                        {
+                            "key": "systemui_lockscreen_tiles_group",
+                            "title": "快捷设置图块",
+                            "description": "用于锁屏功能的动态快捷设置图块。",
+                            "settings": [
+                                {
+                                    "key": "systemui_charging_info_tile",
+                                    "title": "充电信息图块",
+                                    "description": "从快捷设置中切换锁屏充电数据。",
+                                    "targets": [
+                                        {
+                                            "key": "pixelparts_battery_info_enable_pine",
+                                            "label": "充电信息"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "main/systemui/shade",
+                    "title": "通知栏和快捷设置",
+                    "subtitle": "媒体播放器、通知栏背景和遮罩",
+                    "settings": [
+                        {
+                            "key": "shade_tweaks_enabled_pine",
+                            "title": "通知栏调整",
+                            "description": "以下所有通知栏和快捷设置调整的总开关。关闭即可恢复原始行为，无需重启 SystemUI。"
+                        },
+                        {
+                            "key": "systemui_media_group",
+                            "title": "快捷设置媒体播放器",
+                            "description": "媒体播放器的可见性、不透明度和紧凑布局。",
+                            "settings": [
+                                {
+                                    "key": "qs_player_alpha_pine",
+                                    "title": "背景不透明度"
+                                },
+                                {
+                                    "key": "qs_compact_player_pine",
+                                    "title": "紧凑模式",
+                                    "options": [
+                                        {
+                                            "value": "0",
+                                            "label": "关闭"
+                                        },
+                                        {
+                                            "value": "1",
+                                            "label": "紧凑"
+                                        },
+                                        {
+                                            "value": "2",
+                                            "label": "在标题栏中"
+                                        },
+                                        {
+                                            "value": "3",
+                                            "label": "迷你"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "key": "qs_player_hide_expand_pine",
+                                    "title": "在快捷设置中隐藏"
+                                },
+                                {
+                                    "key": "qs_player_hide_notify_pine",
+                                    "title": "在通知中隐藏"
+                                },
+                                {
+                                    "key": "qs_player_hide_lockscreen_pine",
+                                    "title": "在锁屏上隐藏"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "systemui_shade_surface_group",
+                            "title": "通知栏背景",
+                            "description": "打开通知栏时的模糊和缩放。实时生效，无需重启。",
+                            "settings": [
+                                {
+                                    "key": "shade_blur_intensity_pine",
+                                    "title": "模糊强度"
+                                },
+                                {
+                                    "key": "shade_zoom_intensity_pine",
+                                    "title": "缩放强度"
+                                },
+                                {
+                                    "key": "shade_zoom_enabled_pine",
+                                    "title": "启用缩放"
+                                },
+                                {
+                                    "key": "shade_zoom_smooth_ms_pine",
+                                    "title": "缩放引力"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "systemui_shade_scrim_group",
+                            "title": "遮罩",
+                            "description": "通知遮罩和主遮罩的不透明度与着色。",
+                            "settings": [
+                                {
+                                    "key": "shade_notif_scrim_alpha_pine",
+                                    "title": "通知遮罩透明度",
+                                    "description": "-1 表示恢复系统值。"
+                                },
+                                {
+                                    "key": "shade_main_scrim_alpha_pine",
+                                    "title": "主遮罩透明度",
+                                    "description": "-1 表示恢复系统值。"
+                                },
+                                {
+                                    "key": "shade_notif_scrim_tint_enabled_pine",
+                                    "title": "为通知遮罩着色"
+                                },
+                                {
+                                    "key": "shade_notif_scrim_tint_pine",
+                                    "title": "通知遮罩颜色"
+                                },
+                                {
+                                    "key": "shade_main_scrim_tint_enabled_pine",
+                                    "title": "为主遮罩着色"
+                                },
+                                {
+                                    "key": "shade_main_scrim_tint_pine",
+                                    "title": "主遮罩颜色"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "main/systemui/notification-icons",
+                    "title": "通知图标",
+                    "subtitle": "状态栏和息屏的颜色模式",
+                    "settings": [
+                        {
+                            "key": "systemui_status_bar_icons_group",
+                            "title": "状态栏",
+                            "description": "状态栏中的应用图标和单色模式。",
+                            "settings": [
+                                {
+                                    "key": "status_bar_use_app_icons_pine",
+                                    "title": "使用应用图标"
+                                },
+                                {
+                                    "key": "status_bar_monochrome_notification_icons_pine",
+                                    "title": "单色图标"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "systemui_aod_icons_group",
+                            "title": "息屏显示",
+                            "description": "息屏显示上的彩色应用图标。",
+                            "settings": [
+                                {
+                                    "key": "aod_use_app_icons_pine",
+                                    "title": "使用应用图标"
+                                },
+                                {
+                                    "key": "aod_monochrome_notification_icons_pine",
+                                    "title": "单色图标"
+                                },
+                                {
+                                    "key": "aod_full_color_notification_icons_pine",
+                                    "title": "旧版全彩模式"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
         }
     }
 }
