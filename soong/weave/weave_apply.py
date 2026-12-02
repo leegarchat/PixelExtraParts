@@ -168,17 +168,49 @@ def rom_variant_path(spec, rom):
     return spec[: i + len(marker)] + rom + "/" + spec[i + len(marker):]
 
 
+def discover_variants(top, default):
+    """All per-ROM variants on disk for this entry: specs/*/<rel>.patch.
+
+    Used when no ROM is pinned: whatever matches byte-for-byte wins.
+    Sorted for determinism (aosp, lineage, rr, ...).
+    """
+    marker = "/weave/specs/"
+    i = (default or "").find(marker)
+    if i < 0:
+        return []
+    root = top / default[: i + len(marker)]
+    sub = default[i + len(marker):]
+    try:
+        dirs = sorted(p.name for p in root.iterdir() if p.is_dir())
+    except OSError:
+        return []
+    out = []
+    for d in dirs:
+        cand = "%s%s/%s" % (default[: i + len(marker)], d, sub)
+        if cand != default and (top / cand).is_file() and cand not in out:
+            out.append(cand)
+    return out
+
+
 def variant_chain(top, entry, rom):
-    """Ordered spec candidates for --rom. Without --rom (or --rom evo) the
-    chain is just the default spec (legacy behavior). Otherwise: the
-    ROM-specific variant first, then the shared aosp variant, then the
-    default (evo) spec as last resort. Unknown ROMs therefore try
-    [<rom>, aosp, default]. Strict apply decides: a variant either matches
-    byte-for-byte or is skipped loudly at the end, never fuzzed.
+    """Ordered spec candidates. Pinned --rom: the ROM-specific variant
+    first, then the shared aosp variant, then the default (evo) spec as
+    last resort. Unknown ROMs therefore try [<rom>, aosp, default].
+    Without --rom (or --rom evo): the default spec first (legacy fast
+    path), then EVERY per-ROM variant found on disk — first byte-exact
+    match wins. Strict apply decides throughout: a variant either matches
+    byte-for-byte or the entry fails loudly at the end, never fuzzed.
     """
     default = entry.get("spec")
     if not rom or rom == "evo":
-        return [default] if default else []
+        cands = ([default] if default else []) + (
+            discover_variants(top, default) if default else []
+        )
+        fallbacks = entry.get("fallbacks") or {}
+        for fb in list(fallbacks.values()) + [fallbacks.get("aosp")]:
+            if fb and fb not in cands:
+                cands.append(fb)
+        return cands
     fallbacks = entry.get("fallbacks") or {}
     cands = []
     for cand in (
@@ -199,16 +231,46 @@ def variant_chain(top, entry, rom):
     ]
 
 
-def process_entry(top, entry, rom):
+def snapshot_base_for(manifest_path):
+    """snapshots/ dir next to the manifest: <pep>/soong/weave/snapshots/."""
+    return Path(manifest_path).parent / "snapshots"
+
+
+def snapshot_rel(rel):
+    """Conventional global vanilla snapshot: snapshots/<rel>."""
+    return "snapshots/%s" % rel
+
+
+def read_base(top, entry, snapshots_base, label):
+    """Read the live base file, falling back to the global snapshot.
+
+    Snapshot covers ABSENT files only (ROMs whose trees lack them, e.g. RR
+    has no hardware/google/pixel): returns (lines, source_tag). Patch
+    mismatches still fail loudly in apply_unified_diff — drift is never
+    silently covered.
+    """
+    rel = entry["rel"]
+    live = top / rel
+    try:
+        return live.read_text().splitlines(keepends=True), "live:%s" % rel
+    except OSError:
+        pass
+    if snapshots_base is not None:
+        snap = snapshots_base / rel
+        try:
+            return snap.read_text().splitlines(keepends=True), "snapshot:%s" % rel
+        except OSError:
+            pass
+    raise ValueError(f"PEP_WEAVE_ERROR: missing file: {live} (entry {entry}) "
+                     f"[{label}]")
+
+
+def process_entry(top, entry, rom, snapshots_base=None):
     """Apply one manifest entry, trying the ROM variant chain. Returns
     (status, applied_spec). Raises ValueError with the full tried-list when
     every variant fails."""
     rel, out_rel = entry["rel"], entry["out"]
-    base_p = top / rel
-    try:
-        base_lines = base_p.read_text().splitlines(keepends=True)
-    except OSError as ex:
-        raise ValueError(f"PEP_WEAVE_ERROR: missing file: {base_p} (entry {entry})")
+    base_lines, base_src = read_base(top, entry, snapshots_base, "patch")
     cands = variant_chain(top, entry, rom)
     errors = []
     for cand in cands:
@@ -283,17 +345,34 @@ def main(argv):
         print(f"PEP_WEAVE_ERROR: bad manifest: {e}")
         return 1
     changed = 0
+    snapshots_base = snapshot_base_for(manifest)
     for e in entries:
         try:
             if e.get("type", "patch") == "copy":
-                src, dst = top / e["rel"], top / e["out"]
-                data = src.read_bytes()
+                try:
+                    data = (top / e["rel"]).read_bytes()
+                    data_src = "live"
+                except OSError:
+                    data = None
+                    data_src = None
+                if data is None:
+                    snap = snapshots_base / e["rel"]
+                    try:
+                        data = snap.read_bytes()
+                        data_src = "snapshot"
+                    except OSError:
+                        data = None
+                if data is None:
+                    raise ValueError(
+                        f"PEP_WEAVE_ERROR: missing file: {top / e['rel']} "
+                        f"(entry {e}) [copy]")
+                dst = top / e["out"]
                 if not dst.exists() or dst.read_bytes() != data:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     dst.write_bytes(data)
                     changed += 1
             else:
-                st, _applied = process_entry(top, e, rom)
+                st, _applied = process_entry(top, e, rom, snapshots_base)
                 if st == "updated":
                     changed += 1
         except FileNotFoundError as ex:
