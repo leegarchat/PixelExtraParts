@@ -270,6 +270,12 @@ else
     # Modern libxposed API 102 surface (io.github.libxposed.api) served by our
     # LSPlant engine. Compiled into throwaway stubs (compile-only, never
     # dexed — at runtime the classes resolve from the engine loader).
+    # NOTE: stubs use --release 17 (not 11): the engine API surface uses
+    # Java 17 language features (sealed interfaces, records). The stub
+    # classes never ship in the addon JAR, and javac --release 11 reads
+    # v61 stub classes from the classpath fine, so addon bytecode stays
+    # Java 11 (min-api 26) as before.
+    # Closed set: api + the engine classes it links against (legacy bridge,
     # Closed set: api + the engine classes it links against (legacy bridge,
     # LsplantBridge/RemotePrefs, callback types). XposedHelpers is skipped
     # (needs full-framework symbols); modern-API addons don't need it.
@@ -300,13 +306,32 @@ else
             "$MODERN_API_SRC/de/robv/android/xposed/IXposedHookZygoteInit.java" \
             "$MODERN_API_SRC/de/robv/android/xposed/IXposedHookInitPackageResources.java" \
             "$MODERN_API_SRC/de/robv/android/xposed/IXposedMod.java" \
+            "$MODERN_API_SRC/android/content/res/XResources.java" \
             ; do
             [[ -f "$f" ]] && echo "$f" >> "$BUILD_DIR/modern-sources.txt"
         done
         for f in "$MODERN_API_SRC/de/robv/android/xposed/callbacks/"*.java; do
             [[ -f "$f" ]] && echo "$f" >> "$BUILD_DIR/modern-sources.txt"
         done
-        javac -J-Dfile.encoding=UTF-8 -encoding UTF-8 --release 11 -parameters \
+        for f in "$MODERN_API_SRC/io/github/libxposed/api/error/"*.java; do
+            [[ -f "$f" ]] && echo "$f" >> "$BUILD_DIR/modern-sources.txt"
+        done
+        # Minimal host stub (compile-only, never dexed): XposedInterfaceWrapper
+        # calls XposedModuleHost.noteDetached(Object). The real class lives in
+        # the engine and is far too heavy to compile here; addons never load
+        # this stub at runtime (engine loader wins).
+        mkdir -p "$BUILD_DIR/host-stub/org/pixel/customparts/manager/lsplant"
+        cat > "$BUILD_DIR/host-stub/org/pixel/customparts/manager/lsplant/XposedModuleHost.java" <<'EOF'
+package org.pixel.customparts.manager.lsplant;
+public final class XposedModuleHost {
+    private XposedModuleHost() {}
+    public static void noteDetached(Object key) {
+        throw new UnsupportedOperationException("compile-only stub");
+    }
+}
+EOF
+        echo "$BUILD_DIR/host-stub/org/pixel/customparts/manager/lsplant/XposedModuleHost.java" >> "$BUILD_DIR/modern-sources.txt"
+        javac -J-Dfile.encoding=UTF-8 -encoding UTF-8 --release 17 -parameters \
             -classpath "$MODERN_CP" \
             -d "$BUILD_DIR/stubs" \
             @"$BUILD_DIR/modern-sources.txt"
