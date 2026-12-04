@@ -310,17 +310,23 @@ def process_entry(top, entry, rom, snapshots_base=None):
 
 def main(argv):
     # usage: weave_apply.py --top <repo-root> --manifest <json> [--rom <rom>] [--sdk <n>]
+    #                       [--skip <rel-prefix> ...]
     # manifest: [{"rel": "frameworks/base/...", "spec": "packages/.../weave/specs/...",
     #             "out": "packages/.../weave_gen/...", "type": "patch|copy",
     #             "fallbacks": {"<rom>": "<variant spec>", ...} (optional)}, ...]
     # --rom tries the per-ROM variant chain (strict, no fuzz); without --rom
     # only the default (evo) spec is used. --sdk enforces the A17 gate
     # explicitly; when empty/absent the tree SDK is probed from Build.java.
+    # --skip drops manifest entries whose "rel" starts with the given prefix
+    # (repeatable). Used to leave out whole stacks that don't apply to the
+    # target (e.g. Pixel thermal on Qualcomm trees): previously generated
+    # outputs of skipped entries are removed so no stale files linger.
     import json
 
     top = manifest = None
     rom = None
     sdk_arg = None
+    skip_prefixes = []
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -332,6 +338,8 @@ def main(argv):
             rom = args.pop(0).strip().lower() or None
         elif a == "--sdk":
             sdk_arg = args.pop(0)
+        elif a == "--skip":
+            skip_prefixes.append(args.pop(0))
     if not top or not manifest:
         print("PEP_WEAVE_ERROR: usage --top <root> --manifest <json> [--rom <rom>] [--sdk <n>]")
         return 1
@@ -345,8 +353,19 @@ def main(argv):
         print(f"PEP_WEAVE_ERROR: bad manifest: {e}")
         return 1
     changed = 0
+    skipped = 0
     snapshots_base = snapshot_base_for(manifest)
     for e in entries:
+        if skip_prefixes and any(e.get("rel", "").startswith(p) for p in skip_prefixes):
+            dst = top / e["out"]
+            try:
+                if dst.is_file() or dst.is_symlink():
+                    dst.unlink()
+                    changed += 1
+            except OSError:
+                pass
+            skipped += 1
+            continue
         try:
             if e.get("type", "patch") == "copy":
                 try:
@@ -385,7 +404,7 @@ def main(argv):
             print(f"PEP_WEAVE_ERROR: {type(ex).__name__}: {ex} (entry {e})")
             return 1
     rom_tag = rom or "evo(default)"
-    print(f"PEP_WEAVE_OK changed={changed} total={len(entries)} rom={rom_tag}")
+    print(f"PEP_WEAVE_OK changed={changed} total={len(entries)} skipped={skipped} rom={rom_tag}")
     return 0
 
 
