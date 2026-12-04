@@ -4,6 +4,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
 import org.pixel.customparts.R
+import org.pixel.customparts.AppConfig
 import org.pixel.customparts.utils.SaturationController
 
 class SaturationTileService : TileService() {
@@ -21,6 +22,7 @@ class SaturationTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        if (!AppConfig.IS_GOOGLE_VENDOR) return
         if (toggleInProgress) return
         toggleInProgress = true
 
@@ -40,6 +42,12 @@ class SaturationTileService : TileService() {
 
     private fun updateTile() {
         val tile = qsTile ?: return
+        if (!AppConfig.IS_GOOGLE_VENDOR) {
+            tile.label = getString(R.string.saturation_title)
+            tile.state = Tile.STATE_UNAVAILABLE
+            tile.updateTile()
+            return
+        }
         val enabled = SaturationController.isEnabled(this)
 
         tile.label = getString(R.string.saturation_title)

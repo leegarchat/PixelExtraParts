@@ -220,7 +220,8 @@ fun MainDashboard() {
                 onClick = { context.startActivity(Intent(context, DisplaySettingsActivity::class.java)) }
             )
         )
-        add(
+        // Pixel-only extras: hidden off google/ vendor trees (no marker file).
+        if (AppConfig.IS_GOOGLE_VENDOR) add(
             DashboardSearchEntry(
                 id = "builtin:saturation",
                 title = stringResource(R.string.saturation_title),
@@ -235,7 +236,7 @@ fun MainDashboard() {
                 onClick = { context.startActivity(Intent(context, SaturationActivity::class.java)) }
             )
         )
-        add(
+        if (AppConfig.IS_GOOGLE_VENDOR) add(
             DashboardSearchEntry(
                 id = "builtin:autohbm",
                 title = stringResource(R.string.auto_hbm_title),

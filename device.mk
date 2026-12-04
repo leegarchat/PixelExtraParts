@@ -34,7 +34,6 @@ PRODUCT_PACKAGES += \
     gcam_photo_torch_addon \
     icon_manager_settings_addon \
     settings_icon_style_override_addon \
-    ims_carrier_config_addon \
     launcher_hooks_addon \
     biometric_face_icon_addon \
     settings_homepage_item_addon \
@@ -88,6 +87,26 @@ ifeq ($(findstring PixelExtraPartsThermalError:,$(PIXEL_EXTRA_PARTS_THERMAL_RESU
 $(call inherit-product, $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal/config/ThermalConfigCopyRules.mk)
 endif
 
+
+# Google-vendor gate: Pixel-only extras that are NOT covered by the thermal
+# gate above (saturation/HBM UI data, IMS carrier config). Vendor trees
+# outside google/ (e.g. Xiaomi/Qualcomm) skip these at build time; the app
+# hides the matching settings via the google_vendor marker file below.
+ifeq ($(findstring google,$(strip $(VENDOR_PATH))),google)
+PEP_GOOGLE_VENDOR := true
+else
+PEP_GOOGLE_VENDOR := false
+endif
+
+ifeq ($(PEP_GOOGLE_VENDOR),true)
+PRODUCT_PACKAGES += \
+    ims_carrier_config_addon
+endif
+
+# Google-vendor flag for the app (saturation/HBM UI visibility), same
+# prop-driven pattern as thermal_available: always set, defaults to false.
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    persist.sys.pixelparts.google_vendor=$(PEP_GOOGLE_VENDOR)
 
 # Soong namespaces (plugin, filegroups; thermal_hal joins above, thermal-only).
 PRODUCT_SOONG_NAMESPACES += \
