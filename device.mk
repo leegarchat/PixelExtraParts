@@ -42,7 +42,7 @@ PRODUCT_PACKAGES += \
     yandexmaps_fast_addon \
     flashnotify_addon \
     LsplantInject \
-    libc++_shared \
+    libc++_shared_pep \
     liblsplant \
     libdobby \
     liblspbridge
@@ -151,7 +151,12 @@ ifneq ($(strip $(PLATFORM_SDK_VERSION)),$(PEP_EXPECTED_SDK))
 $(error PixelExtraParts weave supports Android 17 (SDK $(PEP_EXPECTED_SDK)) only: PLATFORM_SDK_VERSION=$(PLATFORM_SDK_VERSION) rom=$(PEP_ROM). AOSPA/Rising16 trees are not covered.)
 endif
 endif
-PEP_WEAVE_RES := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/weave_apply.py --top $(shell pwd) --manifest $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/manifest.json --rom $(PEP_ROM) --sdk '$(PLATFORM_SDK_VERSION)' $(if $(filter false,$(PEP_THERMAL_ENABLED)),--skip hardware/google/pixel/thermal) 2>&1)
+# NOTE: thermal weave outputs are ALWAYS generated (even with
+# PEP_THERMAL_ENABLED=false): the root-Android.bp filegroup
+# pixelparts_weave_thermal lists them unconditionally and Soong has no
+# conditional filegroups. The HAL itself stays out via PRODUCT_PACKAGES +
+# namespace gating above; unused generated sources are harmless.
+PEP_WEAVE_RES := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/weave_apply.py --top $(shell pwd) --manifest $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/manifest.json --rom $(PEP_ROM) --sdk '$(PLATFORM_SDK_VERSION)' 2>&1)
 ifneq ($(filter PEP_WEAVE_ERROR%,$(PEP_WEAVE_RES)),)
 $(error PixelExtraParts weave regen failed: fix the spec drift below, then rebuild. $(PEP_WEAVE_RES))
 endif
@@ -159,6 +164,13 @@ endif
 # PixelExtraParts sepolicy
 BOARD_VENDOR_SEPOLICY_DIRS += \
     $(PIXEL_EXTRA_PARTS_PATH)/policy/sepolicy/vendor
+
+# Pixel-vendor-only sepolicy (types like vendor_thermal_prop exist only in
+# the Pixel vendor tree). Pulled in only with the Pixel thermal stack.
+ifeq ($(PEP_THERMAL_ENABLED),true)
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    $(PIXEL_EXTRA_PARTS_PATH)/policy/sepolicy/vendor_pixel
+endif
 
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \
     $(PIXEL_EXTRA_PARTS_PATH)/policy/sepolicy/system_ext/public
