@@ -30,6 +30,8 @@ PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
 PRODUCT_PACKAGES += \
     PixelCustomPartsSystem \
     init.pixelextraparts.rc \
+    android.hardware.thermal-service.pixel.pep \
+    thermal_symlinks_pep \
     ambient_extend_hook_addon \
     gcam_photo_torch_addon \
     icon_manager_settings_addon \
@@ -53,45 +55,19 @@ ifeq ($(strip $(VENDOR_PATH)),)
 $(error PixelExtraParts requires VENDOR_PATH to generate thermal config copy rules)
 endif
 
-# NOTE: no --quiet here — the status line (enabled/disabled) is parsed below
-# to gate the Pixel thermal stack. Errors always print regardless.
-PIXEL_EXTRA_PARTS_THERMAL_RESULT := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal/config/generate_thermal_configs.py --vendor-path $(VENDOR_PATH) --device-codename $(DEVICE_CODENAME) $(if $(strip $(THERMAL_CUSTOM_JSON_PATH)),--thermal-json $(THERMAL_CUSTOM_JSON_PATH),) 2>&1)
+PIXEL_EXTRA_PARTS_THERMAL_RESULT := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal/config/generate_thermal_configs.py --quiet --vendor-path $(VENDOR_PATH) --device-codename $(DEVICE_CODENAME) $(if $(strip $(THERMAL_CUSTOM_JSON_PATH)),--thermal-json $(THERMAL_CUSTOM_JSON_PATH),) 2>&1)
 
 ifneq ($(findstring PixelExtraPartsThermalError:,$(PIXEL_EXTRA_PARTS_THERMAL_RESULT)),)
 $(warning $(PIXEL_EXTRA_PARTS_THERMAL_RESULT))
-endif
-
-# Thermal branch: Pixel thermal HAL + generated profiles only make sense when
-# the vendor tree actually ships thermal_info_config.json (Pixel thermal
-# stack). On other stacks (e.g. Xiaomi/Qualcomm with its own thermal logic)
-# the generator reports disabled and everything Pixel-thermal is left out:
-# HAL binaries, Soong namespace (its srcs live in weave_gen and would be
-# missing), and the weave thermal entries. Stock thermal stays untouched.
-ifeq ($(findstring PixelExtraPartsThermal=enabled,$(PIXEL_EXTRA_PARTS_THERMAL_RESULT)),PixelExtraPartsThermal=enabled)
-PEP_THERMAL_ENABLED := true
 else
-PEP_THERMAL_ENABLED := false
-endif
-
-ifeq ($(PEP_THERMAL_ENABLED),true)
-PRODUCT_PACKAGES += \
-    android.hardware.thermal-service.pixel.pep \
-    thermal_symlinks_pep
-
-PRODUCT_SOONG_NAMESPACES += \
-    $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal
-endif
-
-# Copy rules are inherited whenever generation ran without a hard error
-# (the disabled case still produces a valid, comment-only file).
-ifeq ($(findstring PixelExtraPartsThermalError:,$(PIXEL_EXTRA_PARTS_THERMAL_RESULT)),)
 $(call inherit-product, $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal/config/ThermalConfigCopyRules.mk)
 endif
 
 
-# Soong namespaces (plugin, filegroups; thermal_hal joins above, thermal-only).
+# Soong namespaces (plugin, filegroups, thermal fork).
 PRODUCT_SOONG_NAMESPACES += \
-    $(PIXEL_EXTRA_PARTS_PATH)
+    $(PIXEL_EXTRA_PARTS_PATH) \
+    $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal
 
 # Soong plugin allowlist (build-time weave). Our bootstrap_go_package
 # is not in Soong's hardcoded list; this is the documented escape hatch.
@@ -132,7 +108,7 @@ ifneq ($(strip $(PLATFORM_SDK_VERSION)),$(PEP_EXPECTED_SDK))
 $(error PixelExtraParts weave supports Android 17 (SDK $(PEP_EXPECTED_SDK)) only: PLATFORM_SDK_VERSION=$(PLATFORM_SDK_VERSION) rom=$(PEP_ROM). AOSPA/Rising16 trees are not covered.)
 endif
 endif
-PEP_WEAVE_RES := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/weave_apply.py --top $(shell pwd) --manifest $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/manifest.json --rom $(PEP_ROM) --sdk '$(PLATFORM_SDK_VERSION)' $(if $(filter false,$(PEP_THERMAL_ENABLED)),--skip hardware/google/pixel/thermal) 2>&1)
+PEP_WEAVE_RES := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/weave_apply.py --top $(shell pwd) --manifest $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/manifest.json --rom $(PEP_ROM) --sdk '$(PLATFORM_SDK_VERSION)' 2>&1)
 ifneq ($(filter PEP_WEAVE_ERROR%,$(PEP_WEAVE_RES)),)
 $(error PixelExtraParts weave regen failed: fix the spec drift below, then rebuild. $(PEP_WEAVE_RES))
 endif
