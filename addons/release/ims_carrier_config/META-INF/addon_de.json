@@ -1,0 +1,80 @@
+{
+    "name": "IMS Carrier Config",
+    "description": "IMS-Steuerung ohne Runtime-Hook: Pixel-IMS-Flags schreiben und CarrierConfig ueber die System-API anwenden.",
+    "main": [
+        {
+            "id": "ims-carrier-config",
+            "title": "IMS Carrier Config",
+            "subtitle": "Carrier-IMS-Flags und Overrides fuer aktive SIMs",
+            "settings": [
+                {
+                    "key": "ims_api_notice",
+                    "title": "System-API",
+                    "description": "Schalter schreiben dieselben Settings.Secure-Flags wie die eingebaute IMS-Seite und rufen danach CarrierConfigManager.overrideConfig fuer aktive SIMs auf."
+                },
+                {
+                    "key": "ims_voice_stack_preset",
+                    "title": "Sprachdienste-Preset",
+                    "description": "Ein Schalter aktiviert oder deaktiviert VoLTE, WLAN-Anrufe, Videoanrufe und UT gemeinsam und wendet passende CarrierConfig-Werte an."
+                },
+                {
+                    "key": "pixel_ims_volte",
+                    "title": "VoLTE",
+                    "description": "Aktiviert VoLTE-Verfuegbarkeit und zeigt Enhanced-LTE-Steuerungen.",
+                    "category": "ims_voice_group",
+                    "categoryTitle": "Sprachdienste",
+                    "categoryDescription": "Einzelne IMS-Sprachfunktionen ueber Settings.Secure und CarrierConfig."
+                },
+                {
+                    "key": "pixel_ims_wfc",
+                    "title": "WLAN-Anrufe",
+                    "description": "Aktiviert IMS-WLAN-Anrufe, Wi-Fi-only-Unterstuetzung und editierbare Roaming-Modi.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_vt",
+                    "title": "Videoanrufe",
+                    "description": "Aktiviert Carrier-Video-Telefonie.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_cross_sim",
+                    "title": "Cross-SIM-Anrufe",
+                    "description": "Aktiviert Cross-SIM IMS und opportunistische Datenanrufe.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_ut",
+                    "title": "UT-Zusatzdienste",
+                    "description": "Aktiviert Zusatzdienste ueber UT.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_vonr",
+                    "title": "VoNR",
+                    "description": "Aktiviert VoNR und macht die VoNR-Einstellung auf Android 14+ sichtbar.",
+                    "category": "ims_network_group",
+                    "categoryTitle": "Netzdienste",
+                    "categoryDescription": "NR- und VoNR-Overrides nur fuer aktive Abonnements."
+                },
+                {
+                    "key": "pixel_ims_5g",
+                    "title": "5G NR-Verfuegbarkeit",
+                    "description": "Setzt NR-Verfuegbarkeit mit NSA- und SA-Werten.",
+                    "category": "ims_network_group"
+                },
+                {
+                    "key": "pixel_ims_5g_thresh",
+                    "title": "5G-Signalschwellen",
+                    "description": "Wendet das NR-SSRSRP-Schwellenarray des eingebauten IMS-Profils an.",
+                    "category": "ims_network_group"
+                },
+                {
+                    "key": "ims_clear_override",
+                    "title": "Carrier Override loeschen",
+                    "description": "Loescht CarrierConfig-Overrides fuer aktive SIMs ueber CarrierConfigManager.overrideConfig."
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,156 @@
+{
+    "name": "Icon-Manager-Einstellungen",
+    "author": "LeeGarChat",
+    "description": "Reines Einstellungs-Addon für erweiterte Icon-Manager-Optionen.",
+    "settings": [],
+    "main": [
+        {
+            "id": "main/icon-manager/advanced-settings",
+            "title": "Advanced icon settings",
+            "subtitle": "Shape, tint, launcher, and All Apps controls",
+            "settings": [
+                {
+                    "key": "icon_manager_overview",
+                    "title": "Icon Manager scope",
+                    "description": "Use these advanced controls to tune icon masks, tints, launcher behavior, and All Apps matching."
+                },
+                {
+                    "key": "pixelparts_app_icons_enabled",
+                    "title": "Enable icon system",
+                    "category": "icon_manager_core_group",
+                    "categoryTitle": "Core toggles",
+                    "categoryDescription": "Global Icon Manager enable state and Pixel Launcher integration."
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_enabled",
+                    "title": "Apply in Pixel Launcher",
+                    "category": "icon_manager_core_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_stretch_shape",
+                    "title": "Stretch system icon shape",
+                    "category": "icon_manager_shape_group",
+                    "categoryTitle": "Shape and scale",
+                    "categoryDescription": "Adaptive icon shape overrides for system, notification and launcher surfaces."
+                },
+                {
+                    "key": "pixelparts_app_icons_system_remove_shape",
+                    "title": "Remove system adaptive icon background",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_shape_scale",
+                    "title": "System shape scale",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_stretch_shape",
+                    "title": "Stretch notification shape",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_remove_shape",
+                    "title": "Remove notification icon background",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_shape_scale",
+                    "title": "Notification shape scale",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_stretch_shape",
+                    "title": "Stretch Pixel Launcher shape",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_remove_shape",
+                    "title": "Remove Pixel Launcher icon background",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_shape_scale",
+                    "title": "Pixel Launcher shape scale",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_background_tint_mode",
+                    "title": "Background tinting",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Aus"
+                        },
+                        {
+                            "value": "1",
+                            "label": "Farbe"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Auto"
+                        }
+                    ],
+                    "category": "icon_manager_tint_group",
+                    "categoryTitle": "Tinting",
+                    "categoryDescription": "Background and foreground color for generated icons."
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_background_tint_color",
+                    "title": "Background color",
+                    "category": "icon_manager_tint_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_foreground_tint_mode",
+                    "title": "Icon tinting",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Aus"
+                        },
+                        {
+                            "value": "1",
+                            "label": "Farbe"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Auto"
+                        }
+                    ],
+                    "category": "icon_manager_tint_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_foreground_tint_color",
+                    "title": "Icon color",
+                    "category": "icon_manager_tint_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_workspace_match_all_apps",
+                    "title": "Workspace shape matches All Apps",
+                    "category": "icon_manager_all_apps_group",
+                    "categoryTitle": "All Apps and per-app shapes",
+                    "categoryDescription": "Workspace, All Apps, suggested icons and per-app shape overrides."
+                },
+                {
+                    "key": "pixelparts_icon_shape_ignore_custom_settings",
+                    "title": "Ignore per-app shapes",
+                    "category": "icon_manager_all_apps_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_follow_workspace",
+                    "title": "All Apps follows the workspace",
+                    "category": "icon_manager_all_apps_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_themed_icons",
+                    "title": "Themed icons in All Apps",
+                    "category": "icon_manager_all_apps_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_suggestions_themed_icons",
+                    "title": "Themed icons in suggestions",
+                    "category": "icon_manager_all_apps_group"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,53 @@
+{
+    "name": "息屏扩展",
+    "description": "为 SystemUI 提供息屏超时、息屏智能像素和额外的休眠调暗。",
+    "main": [
+        {
+            "id": "ambient-extend",
+            "title": "息屏扩展",
+            "subtitle": "息屏熄灭、像素遮罩和弱光休眠调暗。",
+            "settings": [
+                {
+                    "key": "ambient_extend_hook_timeout_enabled",
+                    "title": "启用熄灭",
+                    "description": "延迟结束后隐藏息屏画面，而不是一直保持亮起。",
+                    "categoryTitle": "息屏熄灭",
+                    "categoryDescription": "在静置一段时间后关闭息屏显示。"
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_seconds",
+                    "title": "延迟"
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_fade_ms",
+                    "title": "淡出时长"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_aod_enabled",
+                    "title": "启用智能像素",
+                    "categoryTitle": "智能像素",
+                    "categoryDescription": "减少点亮的像素，同时保持息屏布局清晰可读。"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_aod_percent",
+                    "title": "关闭的像素"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_shift_enabled",
+                    "title": "遮罩移动",
+                    "description": "随时间移动遮罩图案，避免出现固定的烧屏点。"
+                },
+                {
+                    "key": "ambient_extend_hook_dim_enabled",
+                    "title": "启用调暗",
+                    "categoryTitle": "休眠调暗",
+                    "categoryDescription": "在息屏内容上叠加一层柔和的暗色。"
+                },
+                {
+                    "key": "ambient_extend_hook_dim_percent",
+                    "title": "调暗强度"
+                }
+            ]
+        }
+    ]
+}

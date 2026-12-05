@@ -1,0 +1,156 @@
+{
+    "name": "Настройки Icon Manager",
+    "author": "LeeGarChat",
+    "description": "Addon только с UI настроек для расширенных возможностей Icon Manager.",
+    "settings": [],
+    "main": [
+        {
+            "id": "main/icon-manager/advanced-settings",
+            "title": "Расширенные настройки иконок",
+            "subtitle": "Форма, цвета, лаунчер и список приложений",
+            "settings": [
+                {
+                    "key": "icon_manager_overview",
+                    "title": "Область Icon Manager",
+                    "description": "Расширенные настройки масок, тонировки, launcher-поведения и совпадения All Apps."
+                },
+                {
+                    "key": "pixelparts_app_icons_enabled",
+                    "title": "Включить систему иконок",
+                    "category": "icon_manager_core_group",
+                    "categoryTitle": "Основные переключатели",
+                    "categoryDescription": "Общее включение Icon Manager и применение в Pixel Launcher."
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_enabled",
+                    "title": "Применять в Pixel Launcher",
+                    "category": "icon_manager_core_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_stretch_shape",
+                    "title": "Растягивать форму системных иконок",
+                    "category": "icon_manager_shape_group",
+                    "categoryTitle": "Форма и масштаб",
+                    "categoryDescription": "Переопределение adaptive icon shape для system, notification и launcher surfaces."
+                },
+                {
+                    "key": "pixelparts_app_icons_system_remove_shape",
+                    "title": "Убирать фон системных adaptive icons",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_shape_scale",
+                    "title": "Масштаб системной формы",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_stretch_shape",
+                    "title": "Растягивать форму уведомлений",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_remove_shape",
+                    "title": "Убирать фон иконок уведомлений",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_shape_scale",
+                    "title": "Масштаб формы уведомлений",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_stretch_shape",
+                    "title": "Растягивать форму Pixel Launcher",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_remove_shape",
+                    "title": "Убирать фон Pixel Launcher icons",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_shape_scale",
+                    "title": "Масштаб формы Pixel Launcher",
+                    "category": "icon_manager_shape_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_background_tint_mode",
+                    "title": "Тонировка фона",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Выключено"
+                        },
+                        {
+                            "value": "1",
+                            "label": "Цвет"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Авто"
+                        }
+                    ],
+                    "category": "icon_manager_tint_group",
+                    "categoryTitle": "Тонировка",
+                    "categoryDescription": "Цвет фона и foreground для сгенерированных иконок."
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_background_tint_color",
+                    "title": "Цвет фона",
+                    "category": "icon_manager_tint_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_foreground_tint_mode",
+                    "title": "Тонировка иконки",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Выключено"
+                        },
+                        {
+                            "value": "1",
+                            "label": "Цвет"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Авто"
+                        }
+                    ],
+                    "category": "icon_manager_tint_group"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_foreground_tint_color",
+                    "title": "Цвет иконки",
+                    "category": "icon_manager_tint_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_workspace_match_all_apps",
+                    "title": "Форма рабочего стола как в All Apps",
+                    "category": "icon_manager_all_apps_group",
+                    "categoryTitle": "All Apps и индивидуальные формы",
+                    "categoryDescription": "Связь workspace, All Apps, suggested icons и индивидуальных shape overrides."
+                },
+                {
+                    "key": "pixelparts_icon_shape_ignore_custom_settings",
+                    "title": "Игнорировать индивидуальные формы",
+                    "category": "icon_manager_all_apps_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_follow_workspace",
+                    "title": "All Apps следует рабочему столу",
+                    "category": "icon_manager_all_apps_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_themed_icons",
+                    "title": "Themed icons в All Apps",
+                    "category": "icon_manager_all_apps_group"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_suggestions_themed_icons",
+                    "title": "Themed icons в подсказках",
+                    "category": "icon_manager_all_apps_group"
+                }
+            ]
+        }
+    ]
+}

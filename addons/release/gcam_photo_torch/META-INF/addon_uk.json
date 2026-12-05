@@ -1,0 +1,29 @@
+{
+    "name": "Фото-ліхтар GCam",
+    "author": "LeeGarChat",
+    "description": "Додає постійний режим ліхтаря до керування фотоспалахом Google Camera.",
+    "settings": [],
+    "main": [
+        {
+            "id": "gcam-photo-torch",
+            "title": "Фото-ліхтар GCam",
+            "subtitle": "Режим Torch у керуванні фотоспалахом Google Camera.",
+            "group": "camera",
+            "settings": [
+                {
+                    "key": "gcam_photo_torch_overview",
+                    "title": "Розширення меню спалаху",
+                    "description": "Залишає ліхтар доступним у режимі фото, не змінюючи відеоспалах."
+                },
+                {
+                    "key": "gcam_photo_torch_enabled",
+                    "title": "Enable Torch",
+                    "description": "Показує Torch у селекторі фотоспалаху Google Camera.",
+                    "category": "gcam_photo_torch_main_group",
+                    "categoryTitle": "Керування фотоспалахом",
+                    "categoryDescription": "Показує або ховає доданий постійний пункт Torch."
+                }
+            ]
+        }
+    ]
+}

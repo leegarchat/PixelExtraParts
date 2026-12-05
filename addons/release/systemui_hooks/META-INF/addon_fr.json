@@ -1,0 +1,249 @@
+{
+    "name": "Hooks SystemUI",
+    "author": "LeeGarChat",
+    "description": "Hooks LSPlant SystemUI et paramètres générés pour PixelExtraParts.",
+    "settings": [],
+    "main": [
+        {
+            "id": "main/systemui/lockscreen",
+            "title": "Écran de verrouillage",
+            "subtitle": "Double tap, charging line and quick tiles",
+            "settings": [
+                {
+                    "key": "systemui_lockscreen_overview",
+                    "title": "Hooks ecran verrouille",
+                    "description": "Ajuste les gestes de reveil, les infos de charge et les tuiles QS dynamiques SystemUI."
+                },
+                {
+                    "key": "systemui_battery_divider"
+                },
+                {
+                    "key": "systemui_lockscreen_battery_group",
+                    "title": "Charging info",
+                    "description": "Power status line on the lock screen.",
+                    "settings": [
+                        {
+                            "key": "pixelparts_battery_info_enable_pine",
+                            "title": "Show charging data"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_refresh_interval_ms_pine",
+                            "title": "Refresh interval"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_average_mode_pine",
+                            "title": "Average readings"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_standard_string_pine",
+                            "title": "Standard charging string"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_custom_symbol_pine",
+                            "title": "Custom charging symbol"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_custom_symbol_pine",
+                            "title": "Charging symbol"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_wattage_pine",
+                            "title": "Puissance"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_voltage_pine",
+                            "title": "Tension"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_current_pine",
+                            "title": "Courant"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_temp_pine",
+                            "title": "Température"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_percent_pine",
+                            "title": "Pourcentage"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_tiles_divider"
+                },
+                {
+                    "key": "systemui_lockscreen_tiles_group",
+                    "title": "Tuiles QS",
+                    "description": "Dynamic QS tiles for lock screen features.",
+                    "settings": [
+                        {
+                            "key": "systemui_charging_info_tile",
+                            "title": "Charging info tile",
+                            "description": "Désactivé",
+                            "targets": [
+                                {
+                                    "key": "pixelparts_battery_info_enable_pine",
+                                    "label": "Charging info"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "main/systemui/shade",
+            "title": "Volet et QS",
+            "subtitle": "Media player, shade surface and scrim",
+            "settings": [
+                {
+                    "key": "shade_tweaks_enabled_pine",
+                    "title": "Ajustements du panneau",
+                    "description": "Interrupteur général pour tous les ajustements du panneau et des QS ci-dessous. Désactivez pour revenir au comportement par défaut sans redémarrer SystemUI."
+                },
+                {
+                    "key": "systemui_media_group",
+                    "title": "QS media player",
+                    "description": "Media player visibility, opacity and compact layout.",
+                    "settings": [
+                        {
+                            "key": "qs_player_alpha_pine",
+                            "title": "Background opacity"
+                        },
+                        {
+                            "key": "qs_compact_player_pine",
+                            "title": "Compact mode",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "Désactivé"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "Compact"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "In header"
+                                },
+                                {
+                                    "value": "3",
+                                    "label": "Mini"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "qs_player_hide_expand_pine",
+                            "title": "Hide in QS"
+                        },
+                        {
+                            "key": "qs_player_hide_notify_pine",
+                            "title": "Hide in notifications"
+                        },
+                        {
+                            "key": "qs_player_hide_lockscreen_pine",
+                            "title": "Hide on lock screen"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_shade_surface_group",
+                    "title": "Shade surface",
+                    "description": "Blur and zoom while opening the shade. Applies live, no restart needed.",
+                    "settings": [
+                        {
+                            "key": "shade_blur_intensity_pine",
+                            "title": "Blur intensity"
+                        },
+                        {
+                            "key": "shade_zoom_intensity_pine",
+                            "title": "Zoom intensity"
+                        },
+                        {
+                            "key": "shade_zoom_enabled_pine",
+                            "title": "Activer le zoom"
+                        },
+                        {
+                            "key": "shade_zoom_smooth_ms_pine",
+                            "title": "Gravité du zoom"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_shade_scrim_group",
+                    "title": "Scrim",
+                    "description": "Opacity and tint for notification/main scrim.",
+                    "settings": [
+                        {
+                            "key": "shade_notif_scrim_alpha_pine",
+                            "title": "Notification scrim alpha",
+                            "description": "-1 restores the system value."
+                        },
+                        {
+                            "key": "shade_main_scrim_alpha_pine",
+                            "title": "Main scrim alpha",
+                            "description": "-1 restores the system value."
+                        },
+                        {
+                            "key": "shade_notif_scrim_tint_enabled_pine",
+                            "title": "Tint notification scrim"
+                        },
+                        {
+                            "key": "shade_notif_scrim_tint_pine",
+                            "title": "Notification scrim color"
+                        },
+                        {
+                            "key": "shade_main_scrim_tint_enabled_pine",
+                            "title": "Tint main scrim"
+                        },
+                        {
+                            "key": "shade_main_scrim_tint_pine",
+                            "title": "Main scrim color"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "main/systemui/notification-icons",
+            "title": "Icônes de notification",
+            "subtitle": "Status bar and AOD color mode",
+            "settings": [
+                {
+                    "key": "systemui_status_bar_icons_group",
+                    "title": "Status bar",
+                    "description": "App icons and monochrome mode in the status bar.",
+                    "settings": [
+                        {
+                            "key": "status_bar_use_app_icons_pine",
+                            "title": "Use app icons"
+                        },
+                        {
+                            "key": "status_bar_monochrome_notification_icons_pine",
+                            "title": "Monochrome icons"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_aod_icons_group",
+                    "title": "AOD",
+                    "description": "Colored app icons on always-on display.",
+                    "settings": [
+                        {
+                            "key": "aod_use_app_icons_pine",
+                            "title": "Use app icons"
+                        },
+                        {
+                            "key": "aod_monochrome_notification_icons_pine",
+                            "title": "Monochrome icons"
+                        },
+                        {
+                            "key": "aod_full_color_notification_icons_pine",
+                            "title": "Legacy full color mode"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

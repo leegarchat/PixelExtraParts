@@ -1,0 +1,80 @@
+{
+    "name": "IMS Carrier Config",
+    "description": "Controle IMS sans hook runtime : ecrit les flags Pixel IMS et applique CarrierConfig via l'API systeme.",
+    "main": [
+        {
+            "id": "ims-carrier-config",
+            "title": "IMS Carrier Config",
+            "subtitle": "Flags IMS operateur et overrides SIM actives",
+            "settings": [
+                {
+                    "key": "ims_api_notice",
+                    "title": "API systeme",
+                    "description": "Les interrupteurs ecrivent les memes flags Settings.Secure que l'ecran IMS integre puis appellent CarrierConfigManager.overrideConfig pour les SIM actives."
+                },
+                {
+                    "key": "ims_voice_stack_preset",
+                    "title": "Preset voix",
+                    "description": "Un seul interrupteur active ou desactive VoLTE, appels Wi-Fi, appels video et UT, puis applique les valeurs CarrierConfig associees."
+                },
+                {
+                    "key": "pixel_ims_volte",
+                    "title": "VoLTE",
+                    "description": "Active la disponibilite VoLTE operateur et affiche les controles LTE avances.",
+                    "category": "ims_voice_group",
+                    "categoryTitle": "Services voix",
+                    "categoryDescription": "Capacites IMS voix separees via Settings.Secure et CarrierConfig."
+                },
+                {
+                    "key": "pixel_ims_wfc",
+                    "title": "Appels Wi-Fi",
+                    "description": "Active les appels Wi-Fi IMS, le mode Wi-Fi seul et les modes roaming modifiables.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_vt",
+                    "title": "Appels video",
+                    "description": "Active la telephonie video operateur.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_cross_sim",
+                    "title": "Appels Cross-SIM",
+                    "description": "Active Cross-SIM IMS et les appels via donnees opportunistes.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_ut",
+                    "title": "Services UT",
+                    "description": "Active les services supplementaires via UT.",
+                    "category": "ims_voice_group"
+                },
+                {
+                    "key": "pixel_ims_vonr",
+                    "title": "VoNR",
+                    "description": "Active VoNR et rend le reglage visible sur Android 14+.",
+                    "category": "ims_network_group",
+                    "categoryTitle": "Services reseau",
+                    "categoryDescription": "Overrides NR et VoNR appliques seulement aux abonnements actifs."
+                },
+                {
+                    "key": "pixel_ims_5g",
+                    "title": "Disponibilite 5G NR",
+                    "description": "Applique la disponibilite NR avec les valeurs NSA et SA.",
+                    "category": "ims_network_group"
+                },
+                {
+                    "key": "pixel_ims_5g_thresh",
+                    "title": "Seuils signal 5G",
+                    "description": "Applique le tableau NR SSRSRP du profil IMS integre.",
+                    "category": "ims_network_group"
+                },
+                {
+                    "key": "ims_clear_override",
+                    "title": "Effacer l'override operateur",
+                    "description": "Efface les overrides CarrierConfig des SIM actives via CarrierConfigManager.overrideConfig."
+                }
+            ]
+        }
+    ]
+}

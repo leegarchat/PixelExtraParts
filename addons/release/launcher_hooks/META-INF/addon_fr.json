@@ -1,0 +1,628 @@
+{
+    "name": "Paramètres Pixel Launcher",
+    "author": "LeeGarChat",
+    "description": "Personnalisation du layout Nexus Launcher, du tiroir, des icônes et des récents déplacée dans un addon.",
+    "settings": [],
+    "main": [
+        {
+            "id": "pixel-launcher",
+            "title": "Paramètres Pixel Launcher",
+            "subtitle": "Accueil, tiroir, recents, gestes et tuiles QS",
+            "group": "launcher"
+        },
+        {
+            "id": "main/pixel-launcher/home-screen",
+            "title": "Écran d'accueil",
+            "subtitle": "Grid, labels, widget and sleep gesture",
+            "settings": [
+                {
+                    "key": "launcher_home_overview",
+                    "title": "Disposition accueil",
+                    "description": "Ajuste la grille, les libelles, les elements du haut et le double tap sommeil."
+                },
+                {
+                    "key": "launcher_homepage_sizer",
+                    "title": "Modify home screen grid",
+                    "description": "Enables custom column and row counts.",
+                    "category": "home_grid",
+                    "categoryTitle": "Grille d'accueil",
+                    "categoryDescription": "Grille, taille des icones et libelles."
+                },
+                {
+                    "key": "launcher_homepage_h",
+                    "title": "Colonnes",
+                    "category": "home_grid"
+                },
+                {
+                    "key": "launcher_homepage_v",
+                    "title": "Lignes",
+                    "category": "home_grid"
+                },
+                {
+                    "key": "launcher_homepage_icon_size",
+                    "title": "Icon size",
+                    "description": "100% keeps the stock size.",
+                    "category": "home_grid"
+                },
+                {
+                    "key": "launcher_homepage_text_mode",
+                    "title": "Icon labels",
+                    "description": "Home screen label display mode.",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Par défaut"
+                        },
+                        {
+                            "value": "1",
+                            "label": "2 lines"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Marquee"
+                        },
+                        {
+                            "value": "3",
+                            "label": "Masquer"
+                        }
+                    ],
+                    "category": "home_grid"
+                },
+                {
+                    "key": "launcher_dt2s_enabled",
+                    "title": "Double tap to sleep",
+                    "description": "Double-tapping an empty workspace area locks the screen.",
+                    "category": "home_gesture",
+                    "categoryTitle": "Geste de veille",
+                    "categoryDescription": "Verrouillage par double appui et delai."
+                },
+                {
+                    "key": "launcher_dt2s_timeout",
+                    "title": "Double-tap window",
+                    "category": "home_gesture"
+                }
+            ]
+        },
+        {
+            "id": "main/pixel-launcher/dock-search",
+            "title": "Dock et recherche",
+            "subtitle": "Hotseat, search bar and page dots",
+            "settings": [
+                {
+                    "key": "launcher_dock_overview",
+                    "title": "Zone dock",
+                    "description": "Ajuste hotseat, recherche, points de pages et marges basses ensemble."
+                },
+                {
+                    "key": "launcher_dock_enable",
+                    "title": "Modify dock and search",
+                    "category": "dock_layout",
+                    "categoryTitle": "Dock et recherche",
+                    "categoryDescription": "Dock, barre de recherche et visibilite."
+                },
+                {
+                    "key": "pixel_launcher_native_search",
+                    "title": "Use native search",
+                    "description": "Redirects only the QSB input field; Google and shortcut icons keep their standard actions.",
+                    "category": "dock_layout"
+                },
+                {
+                    "key": "launcher_hotseat_icons",
+                    "title": "Dock icons",
+                    "description": "0 keeps the launcher default.",
+                    "category": "dock_layout"
+                },
+                {
+                    "key": "launcher_hotseat_icon_size",
+                    "title": "Dock icon size",
+                    "category": "dock_layout"
+                },
+                {
+                    "key": "launcher_hidden_dock",
+                    "title": "Hide dock",
+                    "category": "dock_layout"
+                },
+                {
+                    "key": "launcher_hidden_search",
+                    "title": "Hide search",
+                    "category": "dock_layout"
+                },
+                {
+                    "key": "launcher_padding_homepage",
+                    "title": "Home screen bottom padding",
+                    "category": "dock_offsets",
+                    "categoryTitle": "Decalages",
+                    "categoryDescription": "Decalages de l'accueil, du dock, de la recherche et des points."
+                },
+                {
+                    "key": "launcher_padding_dock",
+                    "title": "Dock offset",
+                    "category": "dock_offsets"
+                },
+                {
+                    "key": "launcher_padding_search",
+                    "title": "Search offset",
+                    "category": "dock_offsets"
+                },
+                {
+                    "key": "launcher_padding_dots",
+                    "title": "Page dots vertical offset",
+                    "category": "dock_offsets"
+                },
+                {
+                    "key": "launcher_padding_dots_x",
+                    "title": "Page dots horizontal offset",
+                    "category": "dock_offsets"
+                }
+            ]
+        },
+        {
+            "id": "main/pixel-launcher/app-drawer",
+            "title": "Tiroir d'applications",
+            "subtitle": "Grid, suggestions and search results",
+            "settings": [
+                {
+                    "key": "launcher_drawer_overview",
+                    "title": "Disposition tiroir",
+                    "description": "Ajuste la densite All Apps, les libelles, suggestions et resultats de recherche."
+                },
+                {
+                    "key": "launcher_menupage_sizer",
+                    "title": "Modify app drawer",
+                    "category": "drawer_grid",
+                    "categoryTitle": "Grille du tiroir",
+                    "categoryDescription": "Densite, icones et libelles du tiroir."
+                },
+                {
+                    "key": "launcher_menupage_h",
+                    "title": "Colonnes",
+                    "category": "drawer_grid"
+                },
+                {
+                    "key": "launcher_menupage_row_height",
+                    "title": "Row height",
+                    "category": "drawer_grid"
+                },
+                {
+                    "key": "launcher_menupage_icon_size",
+                    "title": "Icon size",
+                    "category": "drawer_grid"
+                },
+                {
+                    "key": "launcher_menupage_text_mode",
+                    "title": "App labels",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Par défaut"
+                        },
+                        {
+                            "value": "1",
+                            "label": "2 lines"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Marquee"
+                        },
+                        {
+                            "value": "3",
+                            "label": "Masquer"
+                        }
+                    ],
+                    "category": "drawer_grid"
+                },
+                {
+                    "key": "launcher_suggestion_disable",
+                    "title": "Hide suggestions row",
+                    "category": "drawer_suggestions",
+                    "categoryTitle": "Suggestions",
+                    "categoryDescription": "Ligne des apps suggerees et libelles."
+                },
+                {
+                    "key": "launcher_suggestion_icon_size",
+                    "title": "Suggestion icon size",
+                    "category": "drawer_suggestions"
+                },
+                {
+                    "key": "launcher_suggestion_text_mode",
+                    "title": "Suggestion labels",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Par défaut"
+                        },
+                        {
+                            "value": "1",
+                            "label": "2 lines"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Marquee"
+                        },
+                        {
+                            "value": "3",
+                            "label": "Masquer"
+                        }
+                    ],
+                    "category": "drawer_suggestions"
+                },
+                {
+                    "key": "launcher_search_icon_size",
+                    "title": "Search icon size",
+                    "category": "drawer_search",
+                    "categoryTitle": "Resultats de recherche",
+                    "categoryDescription": "Icones et libelles des resultats du lanceur."
+                },
+                {
+                    "key": "launcher_search_text_mode",
+                    "title": "Search labels",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Par défaut"
+                        },
+                        {
+                            "value": "1",
+                            "label": "2 lines"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Marquee"
+                        },
+                        {
+                            "value": "3",
+                            "label": "Masquer"
+                        }
+                    ],
+                    "category": "drawer_search"
+                }
+            ]
+        },
+        {
+            "id": "main/pixel-launcher/recents",
+            "title": "Récents",
+            "subtitle": "Task carousel and clear-all button"
+        },
+        {
+            "id": "main/pixel-launcher/recents/carousel",
+            "title": "Task carousel",
+            "subtitle": "Scale, opacity, blur and spacing",
+            "settings": [
+                {
+                    "key": "launcher_recents_carousel_overview",
+                    "title": "Carrousel des taches",
+                    "description": "Ajuste espacement, cartes, Live Tile et echelle globale des taches."
+                },
+                {
+                    "key": "launcher_recents_modify_enable",
+                    "title": "Modify carousel",
+                    "category": "recents_carousel_motion",
+                    "categoryTitle": "Carrousel des taches",
+                    "categoryDescription": "Espacement, echelle, opacite et flou."
+                },
+                {
+                    "key": "launcher_recents_carousel_spacing",
+                    "title": "Extra spacing",
+                    "category": "recents_carousel_motion"
+                },
+                {
+                    "key": "launcher_recents_carousel_scale",
+                    "title": "Minimum scale",
+                    "category": "recents_carousel_motion"
+                },
+                {
+                    "key": "launcher_recents_carousel_alpha",
+                    "title": "Minimum opacity",
+                    "category": "recents_carousel_motion"
+                },
+                {
+                    "key": "launcher_recents_carousel_blur_radius",
+                    "title": "Card blur",
+                    "category": "recents_carousel_motion"
+                },
+                {
+                    "key": "launcher_recents_carousel_blur_overflow",
+                    "title": "Blur beyond bounds",
+                    "category": "recents_carousel_motion"
+                },
+                {
+                    "key": "launcher_recents_carousel_tint_color",
+                    "title": "Tint color",
+                    "category": "recents_carousel_tint",
+                    "categoryTitle": "Teinte et icone",
+                    "categoryDescription": "Teinte des cartes et position de l'icone d'app."
+                },
+                {
+                    "key": "launcher_recents_carousel_tint_intensity",
+                    "title": "Tint strength",
+                    "category": "recents_carousel_tint"
+                },
+                {
+                    "key": "launcher_recents_carousel_icon_offset_x",
+                    "title": "Icon offset X",
+                    "category": "recents_carousel_tint"
+                },
+                {
+                    "key": "launcher_recents_carousel_icon_offset_y",
+                    "title": "Icon offset Y",
+                    "category": "recents_carousel_tint"
+                },
+                {
+                    "key": "launcher_recents_disable_livetile",
+                    "title": "Disable Live Tile",
+                    "category": "recents_carousel_live",
+                    "categoryTitle": "Live Tile et echelle",
+                    "categoryDescription": "Instantanes de taches et echelle globale."
+                },
+                {
+                    "key": "launcher_recents_scale_enable",
+                    "title": "Global task scale",
+                    "category": "recents_carousel_live"
+                },
+                {
+                    "key": "launcher_recents_scale_percent",
+                    "title": "Scale percent",
+                    "category": "recents_carousel_live"
+                }
+            ]
+        },
+        {
+            "id": "main/pixel-launcher/recents/clear-all",
+            "title": "Clear-all button",
+            "subtitle": "Clear All placement and action row",
+            "settings": [
+                {
+                    "key": "launcher_clear_all_overview",
+                    "title": "Action Clear All",
+                    "description": "Ajoute Clear All et choisis son comportement avec la ligne d'actions."
+                },
+                {
+                    "key": "launcher_clear_all",
+                    "title": "Enable clear-all button",
+                    "category": "clear_all_action",
+                    "categoryTitle": "Action Tout effacer",
+                    "categoryDescription": "Visibilite, position et marge du bouton."
+                },
+                {
+                    "key": "launcher_clear_all_hide_actions_row",
+                    "title": "Hide action row",
+                    "category": "clear_all_action"
+                },
+                {
+                    "key": "launcher_replace_on_clear",
+                    "title": "Button mode",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "Bas"
+                        },
+                        {
+                            "value": "1",
+                            "label": "Screenshot"
+                        },
+                        {
+                            "value": "2",
+                            "label": "Select"
+                        }
+                    ],
+                    "category": "clear_all_action"
+                },
+                {
+                    "key": "launcher_clear_all_bottom_margin",
+                    "title": "Button bottom margin",
+                    "category": "clear_all_action"
+                }
+            ]
+        },
+        {
+            "id": "main/pixel-launcher/gesture-bar",
+            "title": "Barre de gestes",
+            "subtitle": "Size, gesture zone, hiding and color",
+            "settings": [
+                {
+                    "key": "gesture_bar_overview",
+                    "title": "Barre de gestes",
+                    "description": "Controle taille, zone de gestes, masquage auto et couleur du handle bas."
+                },
+                {
+                    "key": "gesture_bar_enabled",
+                    "title": "Enable gesture bar tuning",
+                    "description": "Overrides size, gesture area and bottom handle visibility.",
+                    "category": "gesture_size",
+                    "categoryTitle": "Geometrie de la barre",
+                    "categoryDescription": "Taille, position et zone gestuelle reservee."
+                },
+                {
+                    "key": "gesture_bar_width_percent",
+                    "title": "Largeur",
+                    "category": "gesture_size"
+                },
+                {
+                    "key": "gesture_bar_height_dp",
+                    "title": "Hauteur",
+                    "category": "gesture_size"
+                },
+                {
+                    "key": "gesture_bar_offset_x_dp",
+                    "title": "X offset",
+                    "category": "gesture_size"
+                },
+                {
+                    "key": "gesture_bar_offset_y_dp",
+                    "title": "Y offset",
+                    "category": "gesture_size"
+                },
+                {
+                    "key": "gesture_bar_reserved_area_dp",
+                    "title": "Reserved area",
+                    "category": "gesture_size"
+                },
+                {
+                    "key": "gesture_bar_gesture_area_dp",
+                    "title": "System gesture area",
+                    "category": "gesture_size"
+                },
+                {
+                    "key": "gesture_bar_hide_on_launcher",
+                    "title": "Hide on launcher",
+                    "category": "gesture_visibility",
+                    "categoryTitle": "Masquage auto",
+                    "categoryDescription": "Regles pour le lanceur, les apps et l'ecran verrouille."
+                },
+                {
+                    "key": "gesture_bar_launcher_hide_timeout_ms",
+                    "title": "Hide delay on launcher",
+                    "category": "gesture_visibility"
+                },
+                {
+                    "key": "gesture_bar_hide_in_apps",
+                    "title": "Hide in apps",
+                    "category": "gesture_visibility"
+                },
+                {
+                    "key": "gesture_bar_app_hide_timeout_ms",
+                    "title": "Hide delay in apps",
+                    "category": "gesture_visibility"
+                },
+                {
+                    "key": "gesture_bar_hide_on_lockscreen",
+                    "title": "Hide on lock screen",
+                    "category": "gesture_visibility"
+                },
+                {
+                    "key": "gesture_bar_remove_reserved_area",
+                    "title": "Remove reserved area",
+                    "category": "gesture_visibility"
+                },
+                {
+                    "key": "gesture_bar_alpha_percent",
+                    "title": "Opacité",
+                    "category": "gesture_animation",
+                    "categoryTitle": "Apparence et animation",
+                    "categoryDescription": "Opacite, fondus et couleur personnalisee."
+                },
+                {
+                    "key": "gesture_bar_fade_in_ms",
+                    "title": "Fade-in animation",
+                    "category": "gesture_animation"
+                },
+                {
+                    "key": "gesture_bar_fade_out_ms",
+                    "title": "Fade-out animation",
+                    "category": "gesture_animation"
+                },
+                {
+                    "key": "gesture_bar_tint_enabled",
+                    "title": "Set color",
+                    "category": "gesture_animation"
+                },
+                {
+                    "key": "gesture_bar_tint_color",
+                    "title": "Bar color",
+                    "category": "gesture_animation"
+                }
+            ]
+        },
+        {
+            "id": "main/pixel-launcher/tiles",
+            "title": "Tuiles QS",
+            "subtitle": "Manual and configurable QS tiles for launcher settings",
+            "settings": [
+                {
+                    "key": "launcher_tiles_overview",
+                    "title": "Tuiles launcher",
+                    "description": "Expose les interrupteurs frequents en tuiles QS fixes ou configurables."
+                },
+                {
+                    "key": "launcher_dt2s_tile",
+                    "title": "Double-tap sleep",
+                    "description": "Toggles the home screen sleep gesture.",
+                    "category": "tiles_fixed",
+                    "categoryTitle": "Tuiles fixes",
+                    "categoryDescription": "Tuiles rapides pretes pour le lanceur."
+                },
+                {
+                    "key": "launcher_custom_tile",
+                    "title": "Custom tile",
+                    "description": "Choose the title, setting and long-press page.",
+                    "targets": [
+                        {
+                            "key": "launcher_dt2s_enabled",
+                            "label": "Double tap to sleep"
+                        },
+                        {
+                            "key": "launcher_hidden_dock",
+                            "label": "Hide dock"
+                        },
+                        {
+                            "key": "launcher_hidden_search",
+                            "label": "Hide search"
+                        },
+                        {
+                            "key": "launcher_suggestion_disable",
+                            "label": "Hide suggestions"
+                        },
+                        {
+                            "key": "launcher_clear_all",
+                            "label": "Clear All button"
+                        },
+                        {
+                            "key": "launcher_clear_all_hide_actions_row",
+                            "label": "Hide action row"
+                        },
+                        {
+                            "key": "launcher_replace_on_clear",
+                            "label": "Clear All mode",
+                            "labels": [
+                                "Снизу",
+                                "Скриншот",
+                                "Выбор"
+                            ]
+                        },
+                        {
+                            "key": "gesture_bar_enabled",
+                            "label": "Barre de gestes"
+                        },
+                        {
+                            "key": "gesture_bar_tint_enabled",
+                            "label": "Gesture bar color"
+                        }
+                    ],
+                    "activities": [
+                        {
+                            "value": "main/pixel-launcher/home-screen",
+                            "label": "Écran d'accueil"
+                        },
+                        {
+                            "value": "main/pixel-launcher/dock-search",
+                            "label": "Dock et recherche"
+                        },
+                        {
+                            "value": "main/pixel-launcher/app-drawer",
+                            "label": "Tiroir d'applications"
+                        },
+                        {
+                            "value": "main/pixel-launcher/recents/carousel",
+                            "label": "Task carousel"
+                        },
+                        {
+                            "value": "main/pixel-launcher/recents/clear-all",
+                            "label": "Clear-all button"
+                        },
+                        {
+                            "value": "main/pixel-launcher/gesture-bar",
+                            "label": "Barre de gestes"
+                        },
+                        {
+                            "value": "main/pixel-launcher/tiles",
+                            "label": "Tuiles QS"
+                        }
+                    ],
+                    "category": "tiles_custom",
+                    "categoryTitle": "Tuiles configurables",
+                    "categoryDescription": "Reglage cible et page dappui long."
+                }
+            ]
+        }
+    ]
+}

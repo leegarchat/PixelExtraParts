@@ -1,0 +1,69 @@
+{
+    "name": "Ambient Extend",
+    "author": "LeeGarChat",
+    "description": "Таймаут AOD, Smart Pixels в ambient и дополнительное затемнение Doze для SystemUI.",
+    "settings": [],
+    "main": [
+        {
+            "id": "ambient-extend",
+            "title": "Ambient Extend",
+            "subtitle": "Таймер AOD, маска пикселей и затемнение Doze.",
+            "group": "systemui",
+            "settings": [
+                {
+                    "key": "ambient_overview_note",
+                    "title": "Поведение Ambient",
+                    "description": "Настрой время видимости AOD, активные пиксели и глубину затемнения doze."
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_enabled",
+                    "title": "Включить гашение AOD",
+                    "description": "Скрывает AOD после выбранной задержки.",
+                    "categoryTitle": "Гашение AOD",
+                    "categoryDescription": "Выключает поверхность AOD после заданной задержки.",
+                    "category": "ambient_timeout_group"
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_seconds",
+                    "title": "Задержка",
+                    "category": "ambient_timeout_group"
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_fade_ms",
+                    "title": "Плавность",
+                    "category": "ambient_timeout_group"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_aod_enabled",
+                    "title": "Включить Smart Pixels",
+                    "categoryTitle": "Smart Pixels",
+                    "categoryDescription": "Снижает число активных пикселей в doze.",
+                    "category": "ambient_smart_pixels_group"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_aod_percent",
+                    "title": "Отключенные пиксели",
+                    "category": "ambient_smart_pixels_group"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_shift_enabled",
+                    "title": "Сдвиг маски",
+                    "description": "Периодически смещает маску пикселей.",
+                    "category": "ambient_smart_pixels_group"
+                },
+                {
+                    "key": "ambient_extend_hook_dim_enabled",
+                    "title": "Включить затемнение",
+                    "categoryTitle": "Затемнение Doze",
+                    "categoryDescription": "Дополнительный слой затемнения поверх ambient.",
+                    "category": "ambient_dimming_group"
+                },
+                {
+                    "key": "ambient_extend_hook_dim_percent",
+                    "title": "Сила затемнения",
+                    "category": "ambient_dimming_group"
+                }
+            ]
+        }
+    ]
+}

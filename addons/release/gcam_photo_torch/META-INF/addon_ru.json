@@ -1,0 +1,29 @@
+{
+    "name": "GCam Photo Torch",
+    "author": "LeeGarChat",
+    "description": "Добавляет постоянный режим фонаря в управление фотоспышкой Google Camera.",
+    "settings": [],
+    "main": [
+        {
+            "id": "gcam-photo-torch",
+            "title": "GCam Photo Torch",
+            "subtitle": "Постоянный фонарь в управлении фотоспышкой Google Camera.",
+            "group": "camera",
+            "settings": [
+                {
+                    "key": "gcam_photo_torch_overview",
+                    "title": "Расширение меню вспышки",
+                    "description": "Оставляет фонарь доступным в режиме фото, не меняя поведение видеовспышки."
+                },
+                {
+                    "key": "gcam_photo_torch_enabled",
+                    "title": "Включить фонарь",
+                    "description": "Показывает режим фонаря в селекторе фотоспышки Google Camera.",
+                    "category": "gcam_photo_torch_main_group",
+                    "categoryTitle": "Управление фотовспышкой",
+                    "categoryDescription": "Показывает или скрывает добавленный постоянный пункт фонаря."
+                }
+            ]
+        }
+    ]
+}

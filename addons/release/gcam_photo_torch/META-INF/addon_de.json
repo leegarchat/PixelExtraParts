@@ -1,0 +1,29 @@
+{
+    "name": "GCam Foto-Taschenlampe",
+    "author": "LeeGarChat",
+    "description": "Fügt den Foto-Blitzoptionen der Google Kamera einen dauerhaft aktiven Taschenlampenmodus hinzu.",
+    "settings": [],
+    "main": [
+        {
+            "id": "gcam-photo-torch",
+            "title": "GCam Foto-Taschenlampe",
+            "subtitle": "Torch mode inside Google Camera photo flash controls.",
+            "group": "camera",
+            "settings": [
+                {
+                    "key": "gcam_photo_torch_overview",
+                    "title": "Flash menu extension",
+                    "description": "Keeps the camera torch available from photo mode without changing video flash behavior."
+                },
+                {
+                    "key": "gcam_photo_torch_enabled",
+                    "title": "Enable Torch",
+                    "description": "Show the Torch option in Google Camera's photo flash selector.",
+                    "category": "gcam_photo_torch_main_group",
+                    "categoryTitle": "Photo flash controls",
+                    "categoryDescription": "Enable or hide the added persistent Torch entry."
+                }
+            ]
+        }
+    ]
+}

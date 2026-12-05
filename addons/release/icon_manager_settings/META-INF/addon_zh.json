@@ -1,0 +1,129 @@
+{
+    "name": "图标管理器设置界面",
+    "description": "仅用于设置的插件界面，提供图标管理器的高级选项。",
+    "main": [
+        {
+            "id": "main/icon-manager/advanced-settings",
+            "title": "高级图标设置",
+            "subtitle": "形状、着色、启动器和所有应用选项",
+            "settings": [
+                {
+                    "key": "pixelparts_app_icons_enabled",
+                    "title": "启用图标系统",
+                    "categoryTitle": "核心开关",
+                    "categoryDescription": "图标管理器的全局启用状态和 Pixel 启动器集成。"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_enabled",
+                    "title": "在 Pixel 启动器中应用"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_stretch_shape",
+                    "title": "拉伸系统图标形状",
+                    "categoryTitle": "形状和缩放",
+                    "categoryDescription": "系统、通知和启动器界面的自适应图标形状覆盖。"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_remove_shape",
+                    "title": "移除系统自适应图标背景"
+                },
+                {
+                    "key": "pixelparts_app_icons_system_shape_scale",
+                    "title": "系统形状缩放"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_stretch_shape",
+                    "title": "拉伸通知形状"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_remove_shape",
+                    "title": "移除通知图标背景"
+                },
+                {
+                    "key": "pixelparts_app_icons_notification_shape_scale",
+                    "title": "通知形状缩放"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_stretch_shape",
+                    "title": "拉伸 Pixel 启动器形状"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_remove_shape",
+                    "title": "移除 Pixel 启动器图标背景"
+                },
+                {
+                    "key": "pixelparts_app_icons_launcher_shape_scale",
+                    "title": "Pixel 启动器形状缩放"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_background_tint_mode",
+                    "title": "背景着色",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "关闭"
+                        },
+                        {
+                            "value": "1",
+                            "label": "颜色"
+                        },
+                        {
+                            "value": "2",
+                            "label": "自动"
+                        }
+                    ],
+                    "categoryTitle": "着色",
+                    "categoryDescription": "生成图标的背景色和前景色。"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_background_tint_color",
+                    "title": "背景颜色"
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_foreground_tint_mode",
+                    "title": "图标着色",
+                    "options": [
+                        {
+                            "value": "0",
+                            "label": "关闭"
+                        },
+                        {
+                            "value": "1",
+                            "label": "颜色"
+                        },
+                        {
+                            "value": "2",
+                            "label": "自动"
+                        }
+                    ]
+                },
+                {
+                    "key": "pixelparts_app_icons_shape_foreground_tint_color",
+                    "title": "图标颜色"
+                },
+                {
+                    "key": "pixelparts_icon_shape_workspace_match_all_apps",
+                    "title": "主屏幕形状与所有应用一致",
+                    "categoryTitle": "所有应用和单个应用形状",
+                    "categoryDescription": "主屏幕、所有应用、建议图标和单个应用的形状覆盖。"
+                },
+                {
+                    "key": "pixelparts_icon_shape_ignore_custom_settings",
+                    "title": "忽略单个应用形状"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_follow_workspace",
+                    "title": "所有应用跟随主屏幕"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_themed_icons",
+                    "title": "所有应用中使用主题图标"
+                },
+                {
+                    "key": "pixelparts_icon_shape_all_apps_suggestions_themed_icons",
+                    "title": "建议中使用主题图标"
+                }
+            ]
+        }
+    ]
+}

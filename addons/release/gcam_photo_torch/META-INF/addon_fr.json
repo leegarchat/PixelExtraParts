@@ -1,0 +1,29 @@
+{
+    "name": "Torche photo GCam",
+    "author": "LeeGarChat",
+    "description": "Ajoute une option torche permanente aux contrôles du flash photo de Google Camera.",
+    "settings": [],
+    "main": [
+        {
+            "id": "gcam-photo-torch",
+            "title": "Torche photo GCam",
+            "subtitle": "Mode torche dans les controles du flash photo Google Camera.",
+            "group": "camera",
+            "settings": [
+                {
+                    "key": "gcam_photo_torch_overview",
+                    "title": "Extension du menu flash",
+                    "description": "Garde la torche disponible en mode photo sans changer le flash video."
+                },
+                {
+                    "key": "gcam_photo_torch_enabled",
+                    "title": "Enable Torch",
+                    "description": "Affiche Torch dans le selecteur de flash photo Google Camera.",
+                    "category": "gcam_photo_torch_main_group",
+                    "categoryTitle": "Controles du flash photo",
+                    "categoryDescription": "Active ou masque l'entree Torch persistante."
+                }
+            ]
+        }
+    ]
+}

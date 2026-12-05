@@ -46,50 +46,5 @@
                 }
             ]
         }
-    ],
-    "locales": {
-        "ru": {
-            "name": "Переопределение стиля иконок Settings",
-            "author": "LeeGarChat",
-            "description": "Сохраняет цвета иконок Settings и берёт форму из глобальной adaptive icon mask.",
-            "settings": [],
-            "main": [
-                {
-                    "id": "main/icon-manager/settings-icon-style-override",
-                    "title": "Переопределение иконок Settings",
-                    "subtitle": "Глобальная adaptive icon mask для Settings",
-                    "settings": [
-                        {
-                            "key": "pixelparts_settings_icons_ignore_external_shape",
-                            "title": "Использовать глобальную форму Settings",
-                            "description": "Сохраняет цвета иконок Settings, но заменяет Evolver corner style на глобальную adaptive icon mask.",
-                            "category": "settings_icon_style_override_group",
-                            "categoryTitle": "Стиль иконок Settings",
-                            "categoryDescription": "Переключатель совместимости для главной страницы и меню Settings."
-                        }
-                    ]
-                }
-            ]
-        },
-        "zh": {
-            "name": "设置图标样式覆盖",
-            "description": "保留设置图标的颜色，并使用全局自适应图标遮罩作为形状。",
-            "main": [
-                {
-                    "id": "main/icon-manager/settings-icon-style-override",
-                    "title": "设置图标样式覆盖",
-                    "subtitle": "使用全局自适应图标遮罩",
-                    "settings": [
-                        {
-                            "key": "pixelparts_settings_icons_ignore_external_shape",
-                            "title": "使用全局设置图标形状",
-                            "description": "保留设置图标的颜色，同时用全局自适应图标遮罩替换 Evolver 的圆角样式。",
-                            "categoryTitle": "设置图标样式",
-                            "categoryDescription": "设置主页和菜单图标的兼容性开关。"
-                        }
-                    ]
-                }
-            ]
-        }
-    }
+    ]
 }

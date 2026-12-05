@@ -1,0 +1,20 @@
+{
+    "name": "设置图标样式覆盖",
+    "description": "保留设置图标的颜色，并使用全局自适应图标遮罩作为形状。",
+    "main": [
+        {
+            "id": "main/icon-manager/settings-icon-style-override",
+            "title": "设置图标样式覆盖",
+            "subtitle": "使用全局自适应图标遮罩",
+            "settings": [
+                {
+                    "key": "pixelparts_settings_icons_ignore_external_shape",
+                    "title": "使用全局设置图标形状",
+                    "description": "保留设置图标的颜色，同时用全局自适应图标遮罩替换 Evolver 的圆角样式。",
+                    "categoryTitle": "设置图标样式",
+                    "categoryDescription": "设置主页和菜单图标的兼容性开关。"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,67 @@
+{
+    "name": "Пункт головної сторінки Settings",
+    "author": "LeeGarChat",
+    "description": "Додає Pixel Extra Parts як окремий верхній пункт на головній сторінці Settings без зміни пакета Settings.",
+    "settings": [],
+    "main": [
+        {
+            "id": "settings-homepage-item",
+            "title": "Пункт головної сторінки Settings",
+            "subtitle": "Верхній пункт Pixel Extra Parts у Settings.",
+            "group": "system",
+            "settings": [
+                {
+                    "key": "settings_homepage_item_overview",
+                    "title": "Пункт Settings",
+                    "description": "Розмісти Pixel Extra Parts окремим пунктом на головній сторінці Settings і налаштуй його іконку."
+                },
+                {
+                    "key": "settings_homepage_item_enabled",
+                    "title": "Показувати Pixel Extra Parts",
+                    "description": "Додає пункт Pixel Extra Parts на головну сторінку Settings.",
+                    "category": "settings_homepage_visibility_group",
+                    "categoryTitle": "Видимість і порядок",
+                    "categoryDescription": "Керує показом пункту та його місцем у списку Settings."
+                },
+                {
+                    "key": "settings_homepage_item_category_order",
+                    "title": "Позиція в Settings",
+                    "description": "Менші значення підіймають пункт вище у списку.",
+                    "category": "settings_homepage_visibility_group"
+                },
+                {
+                    "key": "settings_homepage_item_colored_icon",
+                    "title": "Кольорова іконка",
+                    "description": "Використовує launcher icon Pixel Extra Parts замість стандартного glyph.",
+                    "category": "settings_homepage_icon_group",
+                    "categoryTitle": "Стиль іконки",
+                    "categoryDescription": "Налаштуй режим іконки та власні кольори рядка Settings."
+                },
+                {
+                    "key": "settings_homepage_item_background_color_mode",
+                    "title": "Фон іконки",
+                    "description": "Auto бере колір Settings; Custom відкриває вибір кольору нижче.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_background_custom_hex",
+                    "title": "Свій фон",
+                    "description": "Колір фону, що використовується лише у режимі Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_color_mode",
+                    "title": "Колір glyph",
+                    "description": "Auto бере колір Settings; Custom відкриває вибір glyph нижче.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_custom_hex",
+                    "title": "Свій glyph",
+                    "description": "Колір glyph, що використовується лише у режимі Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                }
+            ]
+        }
+    ]
+}

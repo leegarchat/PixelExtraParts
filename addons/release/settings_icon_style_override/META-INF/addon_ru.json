@@ -1,0 +1,23 @@
+{
+    "name": "Переопределение стиля иконок Settings",
+    "author": "LeeGarChat",
+    "description": "Сохраняет цвета иконок Settings и берёт форму из глобальной adaptive icon mask.",
+    "settings": [],
+    "main": [
+        {
+            "id": "main/icon-manager/settings-icon-style-override",
+            "title": "Переопределение иконок Settings",
+            "subtitle": "Глобальная adaptive icon mask для Settings",
+            "settings": [
+                {
+                    "key": "pixelparts_settings_icons_ignore_external_shape",
+                    "title": "Использовать глобальную форму Settings",
+                    "description": "Сохраняет цвета иконок Settings, но заменяет Evolver corner style на глобальную adaptive icon mask.",
+                    "category": "settings_icon_style_override_group",
+                    "categoryTitle": "Стиль иконок Settings",
+                    "categoryDescription": "Переключатель совместимости для главной страницы и меню Settings."
+                }
+            ]
+        }
+    ]
+}

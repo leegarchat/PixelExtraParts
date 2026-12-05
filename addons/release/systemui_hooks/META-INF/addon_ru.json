@@ -1,0 +1,249 @@
+{
+    "name": "Хуки SystemUI",
+    "author": "LeeGarChat",
+    "description": "LSPlant-хуки SystemUI и сгенерированные настройки для PixelExtraParts.",
+    "settings": [],
+    "main": [
+        {
+            "id": "main/systemui/lockscreen",
+            "title": "Экран блокировки",
+            "subtitle": "Двойной тап, зарядная строка и быстрые плитки",
+            "settings": [
+                {
+                    "key": "systemui_lockscreen_overview",
+                    "title": "Хуки экрана блокировки",
+                    "description": "Настрой жесты пробуждения, зарядную информацию и динамические QS плитки SystemUI."
+                },
+                {
+                    "key": "systemui_battery_divider"
+                },
+                {
+                    "key": "systemui_lockscreen_battery_group",
+                    "title": "Информация о зарядке",
+                    "description": "Строка состояния питания на экране блокировки.",
+                    "settings": [
+                        {
+                            "key": "pixelparts_battery_info_enable_pine",
+                            "title": "Показывать данные зарядки"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_refresh_interval_ms_pine",
+                            "title": "Интервал обновления"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_average_mode_pine",
+                            "title": "Усреднять показания"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_standard_string_pine",
+                            "title": "Стандартная строка зарядки"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_custom_symbol_pine",
+                            "title": "Свой символ зарядки"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_custom_symbol_pine",
+                            "title": "Символ зарядки"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_wattage_pine",
+                            "title": "Мощность"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_voltage_pine",
+                            "title": "Напряжение"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_current_pine",
+                            "title": "Ток"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_temp_pine",
+                            "title": "Температура"
+                        },
+                        {
+                            "key": "pixelparts_battery_info_show_percent_pine",
+                            "title": "Процент"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_tiles_divider"
+                },
+                {
+                    "key": "systemui_lockscreen_tiles_group",
+                    "title": "Быстрые плитки",
+                    "description": "Динамические QS tiles для функций экрана блокировки.",
+                    "settings": [
+                        {
+                            "key": "systemui_charging_info_tile",
+                            "title": "Плитка зарядной информации",
+                            "description": "Выключено",
+                            "targets": [
+                                {
+                                    "key": "pixelparts_battery_info_enable_pine",
+                                    "label": "Информация о зарядке"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "main/systemui/shade",
+            "title": "Шторка и QS",
+            "subtitle": "Медиаплеер, шторка уведомлений и затемнения",
+            "settings": [
+                {
+                    "key": "shade_tweaks_enabled_pine",
+                    "title": "Твики шторки",
+                    "description": "Главный переключатель всех твиков шторки и QS ниже. Выключите, чтобы вернуть стоковое поведение без рестарта SystemUI."
+                },
+                {
+                    "key": "systemui_media_group",
+                    "title": "Медиаплеер QS",
+                    "description": "Видимость, прозрачность и компактное расположение медиаплеера.",
+                    "settings": [
+                        {
+                            "key": "qs_player_alpha_pine",
+                            "title": "Прозрачность фона"
+                        },
+                        {
+                            "key": "qs_compact_player_pine",
+                            "title": "Компактный режим",
+                            "options": [
+                                {
+                                    "value": "0",
+                                    "label": "Выключено"
+                                },
+                                {
+                                    "value": "1",
+                                    "label": "Компактный"
+                                },
+                                {
+                                    "value": "2",
+                                    "label": "В заголовке"
+                                },
+                                {
+                                    "value": "3",
+                                    "label": "Мини"
+                                }
+                            ]
+                        },
+                        {
+                            "key": "qs_player_hide_expand_pine",
+                            "title": "Скрывать в QS"
+                        },
+                        {
+                            "key": "qs_player_hide_notify_pine",
+                            "title": "Скрывать в уведомлениях"
+                        },
+                        {
+                            "key": "qs_player_hide_lockscreen_pine",
+                            "title": "Скрывать на экране блокировки"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_shade_surface_group",
+                    "title": "Поверхность шторки",
+                    "description": "Blur и zoom шторки. Применяется сразу.",
+                    "settings": [
+                        {
+                            "key": "shade_blur_intensity_pine",
+                            "title": "Интенсивность blur"
+                        },
+                        {
+                            "key": "shade_zoom_intensity_pine",
+                            "title": "Интенсивность zoom"
+                        },
+                        {
+                            "key": "shade_zoom_enabled_pine",
+                            "title": "Включить zoom"
+                        },
+                        {
+                            "key": "shade_zoom_smooth_ms_pine",
+                            "title": "Гравитация зума"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_shade_scrim_group",
+                    "title": "Scrim",
+                    "description": "Прозрачность и tint для notification/main scrim.",
+                    "settings": [
+                        {
+                            "key": "shade_notif_scrim_alpha_pine",
+                            "title": "Notification scrim alpha",
+                            "description": "-1 возвращает системное значение."
+                        },
+                        {
+                            "key": "shade_main_scrim_alpha_pine",
+                            "title": "Main scrim alpha",
+                            "description": "-1 возвращает системное значение."
+                        },
+                        {
+                            "key": "shade_notif_scrim_tint_enabled_pine",
+                            "title": "Tint notification scrim"
+                        },
+                        {
+                            "key": "shade_notif_scrim_tint_pine",
+                            "title": "Цвет notification scrim"
+                        },
+                        {
+                            "key": "shade_main_scrim_tint_enabled_pine",
+                            "title": "Tint main scrim"
+                        },
+                        {
+                            "key": "shade_main_scrim_tint_pine",
+                            "title": "Цвет main scrim"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "main/systemui/notification-icons",
+            "title": "Иконки уведомлений",
+            "subtitle": "Строка состояния и режим цвета AOD",
+            "settings": [
+                {
+                    "key": "systemui_status_bar_icons_group",
+                    "title": "Status bar",
+                    "description": "Иконки приложений и монохромный режим в статус-баре.",
+                    "settings": [
+                        {
+                            "key": "status_bar_use_app_icons_pine",
+                            "title": "Использовать иконки приложений"
+                        },
+                        {
+                            "key": "status_bar_monochrome_notification_icons_pine",
+                            "title": "Монохромные иконки"
+                        }
+                    ]
+                },
+                {
+                    "key": "systemui_aod_icons_group",
+                    "title": "AOD",
+                    "description": "Цветные иконки приложений на always-on display.",
+                    "settings": [
+                        {
+                            "key": "aod_use_app_icons_pine",
+                            "title": "Использовать иконки приложений"
+                        },
+                        {
+                            "key": "aod_monochrome_notification_icons_pine",
+                            "title": "Монохромные иконки"
+                        },
+                        {
+                            "key": "aod_full_color_notification_icons_pine",
+                            "title": "Legacy full color mode"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -46,7 +46,7 @@ public final class Settings {
      */
     public static final String KEY_ROM_STATE = "flashnotify_call_state";
 
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
     public static final int DEFAULT_COUNT = 2;
     public static final int DEFAULT_TOTAL_MS = 1200;
     public static final int DEFAULT_STRENGTH = 45;

@@ -1,0 +1,67 @@
+{
+    "name": "Élément d'accueil des Paramètres",
+    "author": "LeeGarChat",
+    "description": "Injecte Pixel Extra Parts dans une zone principale des Paramètres sans modifier le paquet Settings.",
+    "settings": [],
+    "main": [
+        {
+            "id": "settings-homepage-item",
+            "title": "Élément d'accueil des Paramètres",
+            "subtitle": "Entree Pixel Extra Parts au niveau principal des Parametres.",
+            "group": "system",
+            "settings": [
+                {
+                    "key": "settings_homepage_item_overview",
+                    "title": "Entree Parametres",
+                    "description": "Place Pixel Extra Parts comme entree separee et ajuste le style de son icone."
+                },
+                {
+                    "key": "settings_homepage_item_enabled",
+                    "title": "Afficher Pixel Extra Parts",
+                    "description": "Ajoute Pixel Extra Parts a l'accueil des Parametres.",
+                    "category": "settings_homepage_visibility_group",
+                    "categoryTitle": "Visibilite et ordre",
+                    "categoryDescription": "Controle l'affichage et la position de l'entree dans la liste des Parametres."
+                },
+                {
+                    "key": "settings_homepage_item_category_order",
+                    "title": "Position Parametres",
+                    "description": "Les valeurs plus basses placent l'entree plus haut.",
+                    "category": "settings_homepage_visibility_group"
+                },
+                {
+                    "key": "settings_homepage_item_colored_icon",
+                    "title": "Icone coloree",
+                    "description": "Utilise l'icone launcher Pixel Extra Parts au lieu du glyphe par defaut.",
+                    "category": "settings_homepage_icon_group",
+                    "categoryTitle": "Style de l'icone",
+                    "categoryDescription": "Choisis le mode d'icone et les couleurs optionnelles de la ligne Parametres."
+                },
+                {
+                    "key": "settings_homepage_item_background_color_mode",
+                    "title": "Fond d'icone",
+                    "description": "Auto suit les couleurs Parametres; Custom active le selecteur de couleur.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_background_custom_hex",
+                    "title": "Fond personnalise",
+                    "description": "Couleur de fond utilisee seulement en mode Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_color_mode",
+                    "title": "Couleur du glyphe",
+                    "description": "Auto suit les couleurs Parametres; Custom active le selecteur du glyphe.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_custom_hex",
+                    "title": "Glyphe personnalise",
+                    "description": "Couleur du glyphe utilisee seulement en mode Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                }
+            ]
+        }
+    ]
+}

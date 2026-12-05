@@ -1,0 +1,271 @@
+{
+    "description": "Свои вспышки фонарика на уведомления: число вспышек и общее время. Выключите системный тумблер вспышки в Настройки > Спец. возможности, иначе мигнут оба.",
+    "main": [
+        {
+            "id": "flash-notify",
+            "title": "Flash Notify",
+            "subtitle": "Вспышки фонарика на уведомления",
+            "settings": [
+                {
+                    "key": "flashnotify_info",
+                    "title": "Как работает",
+                    "description": "Перехватывает доставку уведомлений в SystemUI и мигает фонариком сам, с вашим числом и временем. Отключите системную вспышку камеры, иначе мигнут оба. Пределы (замерено на Pixel 8): одно переключение стоит ~10мс IPC, фаза короче ~60мс невозможна — осмысленный максимум примерно total/120 (например ~8 вспышек на 1000мс). Общее время всегда главнее: мигание останавливается ровно по бюджету, даже если число не выбрано."
+                },
+                {
+                    "key": "flashnotify_enabled",
+                    "title": "Мигать на уведомления",
+                    "description": "Главный выключатель. При включении системная вспышка камеры отключается сама. Действует сразу."
+                },
+                {
+                    "key": "flashnotify_tile",
+                    "title": "Тайл вспышек",
+                    "description": "Добавить тайл быстрых настроек для вспышек уведомлений."
+                },
+                {
+                    "key": "flashnotify_count",
+                    "title": "Число вспышек",
+                    "description": "Сколько раз мигнет фонарик на уведомление (до 50)."
+                },
+                {
+                    "key": "flashnotify_strength",
+                    "title": "Яркость фонарика",
+                    "description": "Та же шкала, что у системного слайдера (макс. 45 на Pixel 8)."
+                },
+                {
+                    "key": "flashnotify_total_ms",
+                    "title": "Общее время",
+                    "description": "Сколько всего длится мигание. Делится поровну на вкл/выкл фазы."
+                },
+                {
+                    "key": "flashnotify_test",
+                    "title": "Проверка",
+                    "description": "Один проход мигания с текущими настройками, без уведомлений."
+                },
+                {
+                    "key": "flashnotify_calls_enabled",
+                    "title": "Мигать на SIM-звонки",
+                    "description": "Повторять серии пока идет сотовый звонок. Только SIM — для мессенджеров тумблер ниже. Если пользуетесь вспышкой на звонок из Evolver — оставьте что-то одно."
+                },
+                {
+                    "key": "flashnotify_calls_tile",
+                    "title": "Тайл SIM-звонков",
+                    "description": "Добавить тайл быстрых настроек для вспышек SIM-звонков."
+                },
+                {
+                    "key": "flashnotify_sim_blink_ms",
+                    "title": "SIM окно серии",
+                    "description": "Общая длина серии в мс; вспышки делят её поровну, затем пауза. Окно важнее числа вспышек."
+                },
+                {
+                    "key": "flashnotify_sim_count",
+                    "title": "SIM число в серии",
+                    "description": "Вспышек в серии."
+                },
+                {
+                    "key": "flashnotify_sim_pause_ms",
+                    "title": "SIM пауза",
+                    "description": "Тишина между сериями."
+                },
+                {
+                    "key": "flashnotify_sim_brightness",
+                    "title": "Яркость SIM",
+                    "description": "Яркость фонарика для SIM-серий.",
+                    "type": "int",
+                    "provider": "global",
+                    "default": 45,
+                    "min": 1,
+                    "max": 45,
+                    "step": 1,
+                    "category": "flashnotify_calls"
+                },
+                {
+                    "key": "flashnotify_sim_tests_header",
+                    "title": "Тесты SIM",
+                    "description": "Имитация SIM-серий. Реальный звонок вытесняет тест.",
+                    "type": "info"
+                },
+                {
+                    "key": "flashnotify_test_call_2s",
+                    "title": "Тест звонка SIM 2с",
+                    "description": "Имитация SIM-серии 2 секунды, реальный звонок не нужен.",
+                    "type": "button",
+                    "command": "am broadcast -a org.pixel.customparts.addon.flashnotify.TEST_CALL --ei seconds 2",
+                    "showOutput": true
+                },
+                {
+                    "key": "flashnotify_test_call_5s",
+                    "title": "Тест звонка SIM 5с",
+                    "description": "Имитация SIM-серии 5 секунд, реальный звонок не нужен.",
+                    "type": "button",
+                    "command": "am broadcast -a org.pixel.customparts.addon.flashnotify.TEST_CALL --ei seconds 5",
+                    "showOutput": true
+                },
+                {
+                    "key": "flashnotify_test_call_10s",
+                    "title": "Тест звонка SIM 10с",
+                    "description": "Имитация SIM-серии 10 секунд, реальный звонок не нужен.",
+                    "type": "button",
+                    "command": "am broadcast -a org.pixel.customparts.addon.flashnotify.TEST_CALL --ei seconds 10",
+                    "showOutput": true
+                },
+                {
+                    "key": "flashnotify_voip_enabled",
+                    "title": "Мигать на звонки мессенджеров",
+                    "description": "Повторять серии пока активен VoIP-звонок (следит за уведомлением о звонке). Останавливается когда уведомление уходит."
+                },
+                {
+                    "key": "flashnotify_voip_tile",
+                    "title": "Тайл VoIP-звонков",
+                    "description": "Добавить тайл быстрых настроек для вспышек звонков мессенджеров."
+                },
+                {
+                    "key": "flashnotify_voip_blink_ms",
+                    "title": "VoIP окно серии",
+                    "description": "Общая длина серии в мс; вспышки делят её поровну, затем пауза. Окно важнее числа вспышек."
+                },
+                {
+                    "key": "flashnotify_voip_count",
+                    "title": "VoIP число в серии",
+                    "description": "Вспышек в серии."
+                },
+                {
+                    "key": "flashnotify_voip_pause_ms",
+                    "title": "VoIP пауза",
+                    "description": "Тишина между сериями."
+                },
+                {
+                    "key": "flashnotify_voip_brightness",
+                    "title": "Яркость VoIP",
+                    "description": "Яркость фонарика для серий мессенджеров.",
+                    "type": "int",
+                    "provider": "global",
+                    "default": 45,
+                    "min": 1,
+                    "max": 45,
+                    "step": 1,
+                    "category": "flashnotify_voip"
+                },
+                {
+                    "key": "flashnotify_voip_tests_header",
+                    "title": "Тесты VoIP",
+                    "description": "Имитация VoIP-серий. Реальный звонок вытесняет тест.",
+                    "type": "info"
+                },
+                {
+                    "key": "flashnotify_test_voip_2s",
+                    "title": "Тест звонка VoIP 2с",
+                    "description": "Имитация VoIP-серии 2 секунды, реальный звонок не нужен.",
+                    "type": "button",
+                    "command": "am broadcast -a org.pixel.customparts.addon.flashnotify.TEST_VOIP --ei seconds 2",
+                    "showOutput": true
+                },
+                {
+                    "key": "flashnotify_test_voip_5s",
+                    "title": "Тест звонка VoIP 5с",
+                    "description": "Имитация VoIP-серии 5 секунд, реальный звонок не нужен.",
+                    "type": "button",
+                    "command": "am broadcast -a org.pixel.customparts.addon.flashnotify.TEST_VOIP --ei seconds 5",
+                    "showOutput": true
+                },
+                {
+                    "key": "flashnotify_test_voip_10s",
+                    "title": "Тест звонка VoIP 10с",
+                    "description": "Имитация VoIP-серии 10 секунд, реальный звонок не нужен.",
+                    "type": "button",
+                    "command": "am broadcast -a org.pixel.customparts.addon.flashnotify.TEST_VOIP --ei seconds 10",
+                    "showOutput": true
+                },
+                {
+                    "key": "flashnotify_cat_msg",
+                    "title": "Сообщения",
+                    "description": "Мигать на сообщения (SMS, мессенджеры)."
+                },
+                {
+                    "key": "flashnotify_cat_email",
+                    "title": "Почта",
+                    "description": "Мигать на почту."
+                },
+                {
+                    "key": "flashnotify_cat_alarm",
+                    "title": "Будильники",
+                    "description": "Мигать на будильники и таймеры."
+                },
+                {
+                    "key": "flashnotify_cat_reminder",
+                    "title": "Напоминания",
+                    "description": "Мигать на напоминания."
+                },
+                {
+                    "key": "flashnotify_cat_event",
+                    "title": "События календаря",
+                    "description": "Мигать на события календаря."
+                },
+                {
+                    "key": "flashnotify_cat_promo",
+                    "title": "Промо",
+                    "description": "Мигать на промо и рекламу."
+                },
+                {
+                    "key": "flashnotify_cat_social",
+                    "title": "Соцсети",
+                    "description": "Мигать на соцсети."
+                },
+                {
+                    "key": "flashnotify_cat_progress",
+                    "title": "Прогресс",
+                    "description": "Мигать на прогресс (загрузки)."
+                },
+                {
+                    "key": "flashnotify_cat_transport",
+                    "title": "Медиа",
+                    "description": "Мигать на медиаплееры."
+                },
+                {
+                    "key": "flashnotify_cat_navigation",
+                    "title": "Навигация",
+                    "description": "Мигать на навигацию."
+                },
+                {
+                    "key": "flashnotify_cat_service",
+                    "title": "Сервисы",
+                    "description": "Мигать на фоновые сервисы."
+                },
+                {
+                    "key": "flashnotify_cat_system",
+                    "title": "Системные",
+                    "description": "Мигать на системные."
+                },
+                {
+                    "key": "flashnotify_cat_status",
+                    "title": "Статус",
+                    "description": "Мигать на статус-уведомления."
+                },
+                {
+                    "key": "flashnotify_cat_error",
+                    "title": "Ошибки",
+                    "description": "Мигать на ошибки."
+                },
+                {
+                    "key": "flashnotify_cat_recommendation",
+                    "title": "Рекомендации",
+                    "description": "Мигать на рекомендации."
+                },
+                {
+                    "key": "flashnotify_cat_workout",
+                    "title": "Тренировки",
+                    "description": "Мигать на тренировки."
+                },
+                {
+                    "key": "flashnotify_cat_location",
+                    "title": "Геопозиция",
+                    "description": "Мигать на шаринг геопозиции."
+                },
+                {
+                    "key": "flashnotify_cat_none",
+                    "title": "Без категории",
+                    "description": "Мигать на уведомления без категории."
+                }
+            ]
+        }
+    ]
+}

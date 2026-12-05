@@ -1,0 +1,67 @@
+{
+    "name": "Пункт главной страницы Settings",
+    "author": "LeeGarChat",
+    "description": "Добавляет Pixel Extra Parts отдельным пунктом на главную страницу Settings без изменения пакета Settings.",
+    "settings": [],
+    "main": [
+        {
+            "id": "settings-homepage-item",
+            "title": "Пункт главной страницы Settings",
+            "subtitle": "Верхний пункт Pixel Extra Parts в настройках Android.",
+            "group": "system",
+            "settings": [
+                {
+                    "key": "settings_homepage_item_overview",
+                    "title": "Пункт Settings",
+                    "description": "Размести Pixel Extra Parts отдельным пунктом на главной странице Settings и настрой его иконку."
+                },
+                {
+                    "key": "settings_homepage_item_enabled",
+                    "title": "Показывать Pixel Extra Parts",
+                    "description": "Добавляет пункт Pixel Extra Parts на главную страницу Settings.",
+                    "category": "settings_homepage_visibility_group",
+                    "categoryTitle": "Видимость и порядок",
+                    "categoryDescription": "Управляет показом пункта и его местом в списке Settings."
+                },
+                {
+                    "key": "settings_homepage_item_category_order",
+                    "title": "Позиция в Settings",
+                    "description": "Меньшие значения поднимают пункт выше в списке.",
+                    "category": "settings_homepage_visibility_group"
+                },
+                {
+                    "key": "settings_homepage_item_colored_icon",
+                    "title": "Цветная иконка",
+                    "description": "Использует launcher icon Pixel Extra Parts вместо стандартного glyph.",
+                    "category": "settings_homepage_icon_group",
+                    "categoryTitle": "Стиль иконки",
+                    "categoryDescription": "Настрой режим иконки и собственные цвета строки Settings."
+                },
+                {
+                    "key": "settings_homepage_item_background_color_mode",
+                    "title": "Фон иконки",
+                    "description": "Auto берет цвет Settings; Custom открывает выбор цвета ниже.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_background_custom_hex",
+                    "title": "Свой фон",
+                    "description": "Цвет фона, используемый только в режиме Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_color_mode",
+                    "title": "Цвет glyph",
+                    "description": "Auto берет цвет Settings; Custom открывает выбор glyph ниже.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_custom_hex",
+                    "title": "Свой glyph",
+                    "description": "Цвет glyph, используемый только в режиме Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,40 @@
+{
+    "description": "Vulkan-рендер и чистка интерфейса Яндекс Карт.",
+    "main": [
+        {
+            "id": "yandexmaps-fast",
+            "title": "Yandex Maps Fast",
+            "subtitle": "Рендер и чистка интерфейса",
+            "settings": [
+                {
+                    "key": "yandexmaps_vulkan_enabled",
+                    "title": "Vulkan render",
+                    "description": "Принудительно использует Vulkan вместо OpenGL. Убирает ~10с загрузки карты на GPU из блоклиста.",
+                    "category": "yandexmaps_fast_render",
+                    "categoryTitle": "Путь рендера",
+                    "categoryDescription": "Применяется при следующем холодном старте Яндекс Карт."
+                },
+                {
+                    "key": "yandexmaps_no_taxi",
+                    "title": "Скрыть кнопку такси",
+                    "description": "Убирает кнопку цены такси из карточек мест.",
+                    "category": "yandexmaps_fast_declutter",
+                    "categoryTitle": "Чистка интерфейса",
+                    "categoryDescription": "Скрывает промо и рекламу."
+                },
+                {
+                    "key": "yandexmaps_feed_collapsed",
+                    "title": "Лента свернута по умолчанию",
+                    "description": "Держит нижнюю шторку свернутой, а не приоткрытой.",
+                    "category": "yandexmaps_fast_declutter"
+                },
+                {
+                    "key": "yandexmaps_search_history",
+                    "title": "История по умолчанию",
+                    "description": "Открывает поиск на вкладке История вместо Категорий.",
+                    "category": "yandexmaps_fast_declutter"
+                }
+            ]
+        }
+    ]
+}

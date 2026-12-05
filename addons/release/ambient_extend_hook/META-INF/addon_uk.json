@@ -1,0 +1,69 @@
+{
+    "name": "Розширення Ambient",
+    "author": "LeeGarChat",
+    "description": "Таймаут AOD, Smart Pixels в ambient та додаткове затемнення Doze для SystemUI.",
+    "settings": [],
+    "main": [
+        {
+            "id": "ambient-extend",
+            "title": "Розширення Ambient",
+            "subtitle": "AOD timeout, Smart Pixels and extra dimming.",
+            "group": "systemui",
+            "settings": [
+                {
+                    "key": "ambient_overview_note",
+                    "title": "Поведінка Ambient",
+                    "description": "Налаштуй час видимості AOD, активні пікселі та глибину затемнення doze."
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_enabled",
+                    "title": "Enable blackout",
+                    "description": "Dims AOD after the selected delay.",
+                    "category": "ambient_timeout_group",
+                    "categoryTitle": "AOD blackout",
+                    "categoryDescription": "Turns off AOD after the configured delay."
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_seconds",
+                    "title": "Delay",
+                    "category": "ambient_timeout_group"
+                },
+                {
+                    "key": "ambient_extend_hook_timeout_fade_ms",
+                    "title": "Fade duration",
+                    "category": "ambient_timeout_group"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_aod_enabled",
+                    "title": "Enable Smart Pixels",
+                    "category": "ambient_smart_pixels_group",
+                    "categoryTitle": "Smart Pixels",
+                    "categoryDescription": "Reduces the number of active pixels in doze."
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_aod_percent",
+                    "title": "Disabled pixels",
+                    "category": "ambient_smart_pixels_group"
+                },
+                {
+                    "key": "ambient_extend_hook_smart_pixels_shift_enabled",
+                    "title": "Mask shifting",
+                    "description": "Periodically shifts the pixel mask.",
+                    "category": "ambient_smart_pixels_group"
+                },
+                {
+                    "key": "ambient_extend_hook_dim_enabled",
+                    "title": "Enable dimming",
+                    "category": "ambient_dimming_group",
+                    "categoryTitle": "Doze dimming",
+                    "categoryDescription": "Extra dimming layer over ambient."
+                },
+                {
+                    "key": "ambient_extend_hook_dim_percent",
+                    "title": "Dimming strength",
+                    "category": "ambient_dimming_group"
+                }
+            ]
+        }
+    ]
+}

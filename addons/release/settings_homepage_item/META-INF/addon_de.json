@@ -1,0 +1,67 @@
+{
+    "name": "Eintrag auf der Einstellungen-Startseite",
+    "author": "LeeGarChat",
+    "description": "Fügt Pixel Extra Parts als eigenen Bereich auf der Einstellungen-Startseite ein, ohne das Settings-Paket zu ändern.",
+    "settings": [],
+    "main": [
+        {
+            "id": "settings-homepage-item",
+            "title": "Eintrag auf der Einstellungen-Startseite",
+            "subtitle": "Oberer Pixel Extra Parts-Eintrag in den Einstellungen.",
+            "group": "system",
+            "settings": [
+                {
+                    "key": "settings_homepage_item_overview",
+                    "title": "Einstellungen-Eintrag",
+                    "description": "Platziert Pixel Extra Parts als eigenen Eintrag und passt die Icon-Darstellung an."
+                },
+                {
+                    "key": "settings_homepage_item_enabled",
+                    "title": "Pixel Extra Parts anzeigen",
+                    "description": "Fuegt Pixel Extra Parts zur Einstellungen-Startseite hinzu.",
+                    "category": "settings_homepage_visibility_group",
+                    "categoryTitle": "Sichtbarkeit und Reihenfolge",
+                    "categoryDescription": "Steuert Anzeige und Position des Eintrags in der Einstellungen-Liste."
+                },
+                {
+                    "key": "settings_homepage_item_category_order",
+                    "title": "Position in Einstellungen",
+                    "description": "Kleinere Werte platzieren den Eintrag weiter oben.",
+                    "category": "settings_homepage_visibility_group"
+                },
+                {
+                    "key": "settings_homepage_item_colored_icon",
+                    "title": "Farbiges Icon",
+                    "description": "Verwendet das Pixel Extra Parts Launcher-Icon statt des Standard-Glyphs.",
+                    "category": "settings_homepage_icon_group",
+                    "categoryTitle": "Icon-Stil",
+                    "categoryDescription": "Waehlt Icon-Modus und optionale eigene Farben fuer die Einstellungen-Zeile."
+                },
+                {
+                    "key": "settings_homepage_item_background_color_mode",
+                    "title": "Icon-Hintergrund",
+                    "description": "Auto folgt den Einstellungen-Farben; Custom schaltet die Farbauswahl frei.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_background_custom_hex",
+                    "title": "Eigener Hintergrund",
+                    "description": "Hintergrundfarbe nur fuer den Modus Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_color_mode",
+                    "title": "Glyph-Farbe",
+                    "description": "Auto folgt den Einstellungen-Farben; Custom schaltet die Glyph-Farbe frei.",
+                    "category": "settings_homepage_icon_group"
+                },
+                {
+                    "key": "settings_homepage_item_icon_custom_hex",
+                    "title": "Eigener Glyph",
+                    "description": "Glyph-Farbe nur fuer den Modus Custom hex.",
+                    "category": "settings_homepage_icon_group"
+                }
+            ]
+        }
+    ]
+}
