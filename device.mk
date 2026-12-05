@@ -34,6 +34,7 @@ PRODUCT_PACKAGES += \
     gcam_photo_torch_addon \
     icon_manager_settings_addon \
     settings_icon_style_override_addon \
+    ims_carrier_config_addon \
     launcher_hooks_addon \
     biometric_face_icon_addon \
     settings_homepage_item_addon \
@@ -42,7 +43,7 @@ PRODUCT_PACKAGES += \
     yandexmaps_fast_addon \
     flashnotify_addon \
     LsplantInject \
-    libc++_shared_pep \
+    libc++_shared \
     liblsplant \
     libdobby \
     liblspbridge
@@ -88,26 +89,6 @@ $(call inherit-product, $(PIXEL_EXTRA_PARTS_PATH)/thermal_hal/config/ThermalConf
 endif
 
 
-# Google-vendor gate: Pixel-only extras that are NOT covered by the thermal
-# gate above (saturation/HBM UI data, IMS carrier config). Vendor trees
-# outside google/ (e.g. Xiaomi/Qualcomm) skip these at build time; the app
-# hides the matching settings via the google_vendor marker file below.
-ifeq ($(findstring google,$(strip $(VENDOR_PATH))),google)
-PEP_GOOGLE_VENDOR := true
-else
-PEP_GOOGLE_VENDOR := false
-endif
-
-ifeq ($(PEP_GOOGLE_VENDOR),true)
-PRODUCT_PACKAGES += \
-    ims_carrier_config_addon
-endif
-
-# Google-vendor flag for the app (saturation/HBM UI visibility), same
-# prop-driven pattern as thermal_available: always set, defaults to false.
-PRODUCT_SYSTEM_EXT_PROPERTIES += \
-    persist.sys.pixelparts.google_vendor=$(PEP_GOOGLE_VENDOR)
-
 # Soong namespaces (plugin, filegroups; thermal_hal joins above, thermal-only).
 PRODUCT_SOONG_NAMESPACES += \
     $(PIXEL_EXTRA_PARTS_PATH)
@@ -151,12 +132,7 @@ ifneq ($(strip $(PLATFORM_SDK_VERSION)),$(PEP_EXPECTED_SDK))
 $(error PixelExtraParts weave supports Android 17 (SDK $(PEP_EXPECTED_SDK)) only: PLATFORM_SDK_VERSION=$(PLATFORM_SDK_VERSION) rom=$(PEP_ROM). AOSPA/Rising16 trees are not covered.)
 endif
 endif
-# NOTE: thermal weave outputs are ALWAYS generated (even with
-# PEP_THERMAL_ENABLED=false): the root-Android.bp filegroup
-# pixelparts_weave_thermal lists them unconditionally and Soong has no
-# conditional filegroups. The HAL itself stays out via PRODUCT_PACKAGES +
-# namespace gating above; unused generated sources are harmless.
-PEP_WEAVE_RES := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/weave_apply.py --top $(shell pwd) --manifest $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/manifest.json --rom $(PEP_ROM) --sdk '$(PLATFORM_SDK_VERSION)' 2>&1)
+PEP_WEAVE_RES := $(shell python3 $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/weave_apply.py --top $(shell pwd) --manifest $(PIXEL_EXTRA_PARTS_PATH)/soong/weave/manifest.json --rom $(PEP_ROM) --sdk '$(PLATFORM_SDK_VERSION)' $(if $(filter false,$(PEP_THERMAL_ENABLED)),--skip hardware/google/pixel/thermal) 2>&1)
 ifneq ($(filter PEP_WEAVE_ERROR%,$(PEP_WEAVE_RES)),)
 $(error PixelExtraParts weave regen failed: fix the spec drift below, then rebuild. $(PEP_WEAVE_RES))
 endif
@@ -164,13 +140,6 @@ endif
 # PixelExtraParts sepolicy
 BOARD_VENDOR_SEPOLICY_DIRS += \
     $(PIXEL_EXTRA_PARTS_PATH)/policy/sepolicy/vendor
-
-# Pixel-vendor-only sepolicy (types like vendor_thermal_prop exist only in
-# the Pixel vendor tree). Pulled in only with the Pixel thermal stack.
-ifeq ($(PEP_THERMAL_ENABLED),true)
-BOARD_VENDOR_SEPOLICY_DIRS += \
-    $(PIXEL_EXTRA_PARTS_PATH)/policy/sepolicy/vendor_pixel
-endif
 
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \
     $(PIXEL_EXTRA_PARTS_PATH)/policy/sepolicy/system_ext/public

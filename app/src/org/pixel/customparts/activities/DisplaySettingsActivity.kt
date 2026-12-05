@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.pixel.customparts.MainMenuNavigationRow
-import org.pixel.customparts.AppConfig
 import org.pixel.customparts.R
 import org.pixel.customparts.dynamicDarkColorScheme
 import org.pixel.customparts.dynamicLightColorScheme
@@ -130,36 +129,33 @@ fun DisplaySettingsScreen(onBack: () -> Unit) {
                         SettingsGroupCard(
                             title = stringResource(R.string.display_section_screen),
                         ) {
-                            // Pixel-only extras: hidden off google/ vendor trees.
-                            if (AppConfig.IS_GOOGLE_VENDOR) {
-                                MainMenuNavigationRow(
-                                    title = stringResource(R.string.saturation_title),
-                                    subtitle = stringResource(R.string.saturation_summary),
-                                    icon = Icons.Rounded.Palette,
-                                    iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                        context.startActivity(Intent(context, SaturationActivity::class.java))
-                                    }
-                                )
+                            MainMenuNavigationRow(
+                                title = stringResource(R.string.saturation_title),
+                                subtitle = stringResource(R.string.saturation_summary),
+                                icon = Icons.Rounded.Palette,
+                                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    context.startActivity(Intent(context, SaturationActivity::class.java))
+                                }
+                            )
 
-                                HorizontalDivider()
+                            HorizontalDivider()
 
-                                MainMenuNavigationRow(
-                                    title = stringResource(R.string.auto_hbm_title),
-                                    subtitle = stringResource(R.string.auto_hbm_summary),
-                                    icon = Icons.Rounded.WbSunny,
-                                    iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                        context.startActivity(Intent(context, AutoHbmActivity::class.java))
-                                    }
-                                )
+                            MainMenuNavigationRow(
+                                title = stringResource(R.string.auto_hbm_title),
+                                subtitle = stringResource(R.string.auto_hbm_summary),
+                                icon = Icons.Rounded.WbSunny,
+                                iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    context.startActivity(Intent(context, AutoHbmActivity::class.java))
+                                }
+                            )
 
-                                HorizontalDivider()
-                            }
+                            HorizontalDivider()
 
                             MainMenuNavigationRow(
                                 title = stringResource(R.string.dtw_title),

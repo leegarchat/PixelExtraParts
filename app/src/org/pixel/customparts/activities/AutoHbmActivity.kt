@@ -70,7 +70,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import org.pixel.customparts.AppConfig
 import org.pixel.customparts.R
 import org.pixel.customparts.dynamicDarkColorScheme
 import org.pixel.customparts.dynamicLightColorScheme
@@ -97,11 +96,6 @@ import androidx.compose.ui.res.stringResource
 class AutoHbmActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Pixel-only feature: hidden off google/ vendor trees.
-        if (!AppConfig.IS_GOOGLE_VENDOR) {
-            finish()
-            return
-        }
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
